@@ -57,31 +57,44 @@ export default function HeroLanding({
       return;
     }
 
+    const path = footerPathRef.current;
+    gsap.set(path, { attr: { d: downPath } });
+
+    const playBounce = (velocity: number) => {
+      const clamped = Math.min(Math.max(Math.abs(velocity) / 7000, 0.08), 0.9);
+      gsap.fromTo(
+        path,
+        {
+          attr: { d: downPath },
+        },
+        {
+          duration: 1,
+          attr: { d: centerPath },
+          ease: `elastic.out(${1 + clamped}, ${1 - clamped * 0.5})`,
+          yoyo: true,
+          repeat: 1,
+          overwrite: true,
+        },
+      );
+    };
+
     const trigger = ScrollTrigger.create({
       trigger: footerRef.current,
-      start: 'top bottom',
-      toggleActions: 'play pause resume reverse',
+      start: 'top 92%',
+      end: 'bottom bottom',
       onEnter: (self) => {
-        const velocity = self.getVelocity();
-        const variation = Math.min(Math.abs(velocity / 10000), 0.85);
-
-        gsap.fromTo(
-          footerPathRef.current,
-          {
-            attr: { d: downPath },
-          },
-          {
-            duration: 2,
-            attr: { d: centerPath },
-            ease: `elastic.out(${1 + variation}, ${1 - variation})`,
-            overwrite: true,
-          },
-        );
+        playBounce(self.getVelocity());
+      },
+      onEnterBack: (self) => {
+        playBounce(self.getVelocity());
       },
     });
 
+    ScrollTrigger.refresh();
+
     return () => {
       trigger.kill();
+      gsap.killTweensOf(path);
     };
   }, []);
 
@@ -196,9 +209,33 @@ export default function HeroLanding({
         </div>
       </section>
 
-      <p className={`scroll-down-hint ${darkMode ? 'dark' : ''}`}>scroll down</p>
-
       <footer ref={footerRef} className="wave-footer">
+        <div className={`wave-footer-content ${darkMode ? 'dark' : ''}`}>
+          <div className="wave-footer-inner">
+            <div>
+              <h3>Forma Chat</h3>
+              <p>Modern communication for team calls, chat, scheduling, and secure file sharing.</p>
+            </div>
+            <div>
+              <h4>Core Features</h4>
+              <ul>
+                <li>Group & individual calls</li>
+                <li>Direct & group chat</li>
+                <li>Calendar and availability</li>
+              </ul>
+            </div>
+            <div>
+              <h4>Collaboration</h4>
+              <ul>
+                <li>File and document sharing</li>
+                <li>Authentication</li>
+                <li>Reliable team workspace</li>
+              </ul>
+            </div>
+          </div>
+          <div className="wave-footer-bottom">© 2026 Forma Chat</div>
+        </div>
+
         <svg
           preserveAspectRatio="none"
           id="footer-img"
@@ -207,8 +244,8 @@ export default function HeroLanding({
         >
           <defs>
             <linearGradient id="grad-1" x1="0" y1="0" x2="2278" y2="683" gradientUnits="userSpaceOnUse">
-              <stop offset="0.2" stopColor="#fec5fb" />
-              <stop offset="0.8" stopColor="#00bae2" />
+              <stop offset="0.2" stopColor={darkMode ? '#23324d' : '#c7d2fe'} />
+              <stop offset="0.8" stopColor={darkMode ? '#0ea5e9' : '#67e8f9'} />
             </linearGradient>
           </defs>
           <path
