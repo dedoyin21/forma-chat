@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import AnimatedLandingPage from './pages/AnimatedLandingPage';
+import HeroLanding from './pages/HeroLanding';
 import ChatPage from './pages/ChatPage';
 import { Moon, Sun } from 'lucide-react';
 import type { AuthUser } from './types/chat';
@@ -42,10 +42,21 @@ function App() {
     localStorage.removeItem('formaUser');
   };
 
+  const handleSignIn = () => {
+    // TODO: Navigate to sign in flow
+    console.log('Sign In clicked');
+  };
+
+  const handleFreeTrial = () => {
+    // TODO: Navigate to free trial/signup flow
+    console.log('Free Trial clicked');
+  };
+
   if (!user) {
     return (
-      <AnimatedLandingPage
-        onLogin={handleLogin}
+      <HeroLanding
+        onSignIn={handleSignIn}
+        onFreeTrial={handleFreeTrial}
         darkMode={darkMode}
         onToggleDarkMode={() => setDarkMode(!darkMode)}
       />

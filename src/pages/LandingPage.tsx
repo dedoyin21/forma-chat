@@ -69,12 +69,12 @@ export default function LandingPage({ onLogin, darkMode, onToggleDarkMode }: Lan
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-gray-50 to-gray-100 dark:from-gray-950 dark:to-gray-900 flex flex-col">
+    <div className="min-h-screen bg-linear-to-br from-gray-50 to-gray-100 dark:from-gray-950 dark:to-gray-900 flex flex-col">
       {/* Header */}
       <header className="p-6">
         <div className="max-w-7xl mx-auto flex items-center justify-between">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 bg-gradient-to-br from-blue-500 to-purple-600 rounded-xl flex items-center justify-center">
+            <div className="w-10 h-10 bg-linear-to-br from-blue-500 to-purple-600 rounded-xl flex items-center justify-center">
               <MessageCircle className="w-6 h-6 text-white" />
             </div>
             <span className="text-2xl font-bold text-gray-900 dark:text-white">
@@ -101,7 +101,7 @@ export default function LandingPage({ onLogin, darkMode, onToggleDarkMode }: Lan
           <div className="space-y-8 order-2 md:order-1">
             <div className="space-y-4">
               <h1 className="text-4xl md:text-5xl lg:text-6xl font-bold text-gray-900 dark:text-white leading-tight">
-                Team communication, <span className="bg-gradient-to-r from-blue-500 to-purple-600 bg-clip-text text-transparent">simplified</span>
+                Team communication, <span className="bg-linear-to-r from-blue-500 to-purple-600 bg-clip-text text-transparent">simplified</span>
               </h1>
               <p className="text-lg md:text-xl text-gray-600 dark:text-gray-400 leading-relaxed">
                 Connect your team with real-time messaging, seamless collaboration, and powerful features designed for modern teams.
@@ -109,10 +109,10 @@ export default function LandingPage({ onLogin, darkMode, onToggleDarkMode }: Lan
             </div>
 
             {/* Illustration */}
-            <div className="bg-gradient-to-br from-blue-50 to-purple-50 dark:from-blue-900/20 dark:to-purple-900/20 rounded-3xl p-8 border border-gray-200 dark:border-gray-800">
+            <div className="bg-linear-to-br from-blue-50 to-purple-50 dark:from-blue-900/20 dark:to-purple-900/20 rounded-3xl p-8 border border-gray-200 dark:border-gray-800">
               <div className="space-y-4">
                 <div className="flex items-center gap-3 bg-white dark:bg-gray-800 rounded-2xl p-4 shadow-sm">
-                  <div className="w-12 h-12 rounded-full bg-gradient-to-br from-blue-400 to-purple-500 flex items-center justify-center text-xl">
+                  <div className="w-12 h-12 rounded-full bg-linear-to-br from-blue-400 to-purple-500 flex items-center justify-center text-xl">
                     👋
                   </div>
                   <div className="flex-1">
@@ -121,7 +121,7 @@ export default function LandingPage({ onLogin, darkMode, onToggleDarkMode }: Lan
                   </div>
                 </div>
                 <div className="flex items-center gap-3 bg-white dark:bg-gray-800 rounded-2xl p-4 shadow-sm ml-8">
-                  <div className="w-12 h-12 rounded-full bg-gradient-to-br from-green-400 to-teal-500 flex items-center justify-center text-xl">
+                  <div className="w-12 h-12 rounded-full bg-linear-to-br from-green-400 to-teal-500 flex items-center justify-center text-xl">
                     ✨
                   </div>
                   <div className="flex-1">
@@ -336,7 +336,7 @@ export default function LandingPage({ onLogin, darkMode, onToggleDarkMode }: Lan
                   <button
                     type="submit"
                     disabled={isLoading}
-                    className="w-full px-4 py-3 bg-gradient-to-r from-blue-500 to-purple-600 hover:from-blue-600 hover:to-purple-700 text-white rounded-xl font-medium transition-all shadow-lg hover:shadow-xl disabled:opacity-50 disabled:cursor-not-allowed"
+                    className="w-full px-4 py-3 bg-linear-to-r from-blue-500 to-purple-600 hover:from-blue-600 hover:to-purple-700 text-white rounded-xl font-medium transition-all shadow-lg hover:shadow-xl disabled:opacity-50 disabled:cursor-not-allowed"
                   >
                     {isLoading ? (
                       <div className="flex items-center justify-center gap-2">
