@@ -1,5 +1,4 @@
 import { ArrowRight } from 'lucide-react';
-import ConversationSections from './ConversationSections';
 import Navbar from './navbar';
 
 interface HeroProps {
@@ -99,7 +98,7 @@ export default function Hero({ onSignIn, onSignUp }: HeroProps) {
 				</div>
 			</section>
 
-			<ConversationSections />
+			
 		</div>
 	);
 }
