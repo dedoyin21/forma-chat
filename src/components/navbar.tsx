@@ -12,23 +12,23 @@ export default function Navbar({ onLogin, onGetStarted }: NavbarProps) {
 
 	return (
 		<header className="w-full border-zinc-200 bg-[#f3f3f3]">
-			<div className="mx-auto flex min-h-20.5 w-full max-w-295 items-center px-4 sm:px-6 lg:px-10">
-				<a href="#" className="text-[34px] font-bold leading-none tracking-[-0.03em] sm:text-[38px]" aria-label="Apex home">
+			<div className="mx-auto flex min-h-16 w-full max-w-295 items-center px-3 sm:min-h-20.5 sm:px-6 lg:px-10">
+				<a href="#" className="text-[16px] font-bold leading-none tracking-[-0.02em] sm:text-[38px]" aria-label="Apex home">
 					<span className="text-[#f58a07]">F</span>
 					<span className="text-[#f27106]">orma</span>
 				</a>
 
 				<button
 					type="button"
-					className="ml-auto inline-flex h-10 w-10 items-center justify-center rounded-lg border border-zinc-300 bg-white text-zinc-700 md:hidden"
+					className="ml-auto inline-flex h-8 w-8 items-center justify-center text-zinc-700 md:hidden"
 					onClick={() => setMobileMenuOpen((prev) => !prev)}
 					aria-expanded={mobileMenuOpen}
 					aria-label="Toggle navigation"
 				>
-					<div className="flex flex-col items-center gap-1.5">
-						<span className="h-0.5 w-5 rounded-full bg-zinc-700" />
-						<span className="h-0.5 w-5 rounded-full bg-zinc-700" />
-						<span className="h-0.5 w-5 rounded-full bg-zinc-700" />
+					<div className="flex flex-col items-center gap-1.25">
+						<span className="h-0.5 w-4 rounded-full bg-zinc-700" />
+						<span className="h-0.5 w-4 rounded-full bg-zinc-700" />
+						<span className="h-0.5 w-4 rounded-full bg-zinc-700" />
 					</div>
 				</button>
 
@@ -68,7 +68,7 @@ export default function Navbar({ onLogin, onGetStarted }: NavbarProps) {
 								setMobileMenuOpen(false);
 								onGetStarted();
 							}}
-							className="rounded-lg bg-[#f58a07] px-4 py-2.5 text-[13px] font-semibold text-white transition-colors hover:bg-[#e47e06] sm:px-5"
+							className="rounded-lg bg-[#FB8E0B] px-4 py-2.5 text-[13px] font-semibold text-white transition-colors hover:bg-[#e47e06] sm:px-5"
 						>
 							Get Started Free
 						</button>

@@ -1,5 +1,6 @@
 import Hero from '../components/hero';
 import ConversationSections from '../components/ConversationSections';
+import Footer from '../components/footer';
 
 interface HeroLandingProps {
   onSignIn: () => void;
@@ -13,6 +14,7 @@ export default function HeroLanding({ onSignIn, onSignUp }: HeroLandingProps) {
     <>
       <Hero onSignIn={onSignIn} onSignUp={onSignUp} />
       <ConversationSections />
+      <Footer />
     </>
   );
 }

@@ -38,7 +38,7 @@ export default function ConversationSections() {
               </p>
               <button
                 type="button"
-                className="mt-8 rounded-md bg-[#f58a07] px-5 py-3 text-sm font-semibold text-white transition-colors hover:bg-[#e47e06]"
+                className="mt-8 rounded-md bg-[#FB8E0B] px-5 py-3 text-sm font-semibold text-white transition-colors hover:bg-[#e47e06]"
               >
                 Start Chatting Now
               </button>
