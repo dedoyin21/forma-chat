@@ -9,10 +9,10 @@ interface HeroLandingProps {
   onToggleDarkMode: () => void;
 }
 
-export default function HeroLanding({ onSignIn, onSignUp }: HeroLandingProps) {
+export default function HeroLanding({ onSignIn, onSignUp, darkMode, onToggleDarkMode }: HeroLandingProps) {
   return (
     <>
-      <Hero onSignIn={onSignIn} onSignUp={onSignUp} />
+      <Hero onSignIn={onSignIn} onSignUp={onSignUp} darkMode={darkMode} onToggleDarkMode={onToggleDarkMode} />
       <ConversationSections />
       <Footer />
     </>

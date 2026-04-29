@@ -4,20 +4,22 @@ import Navbar from './navbar';
 interface HeroProps {
 	onSignIn: () => void;
 	onSignUp: () => void;
+	darkMode: boolean;
+	onToggleDarkMode: () => void;
 }
 
-export default function Hero({ onSignIn, onSignUp }: HeroProps) {
+export default function Hero({ onSignIn, onSignUp, darkMode, onToggleDarkMode }: HeroProps) {
 	return (
-		<div className="min-h-screen bg-[#f3f3f3] text-zinc-900">
-			<Navbar onLogin={onSignIn} onGetStarted={onSignUp} />
+		<div className={`min-h-screen ${darkMode ? 'bg-gray-900 text-white' : 'bg-[#f3f3f3] text-zinc-900'}`}>
+			<Navbar onLogin={onSignIn} onGetStarted={onSignUp} darkMode={darkMode} onToggleDarkMode={onToggleDarkMode} />
 
-			<section className="mx-auto grid w-full max-w-295 grid-cols-1 items-start gap-8 px-3 pb-8 pt-4 sm:px-6 sm:pt-12 lg:grid-cols-2 lg:items-center lg:gap-8 lg:px-10 lg:pb-8 lg:pt-0">
+			<section className={`mx-auto grid w-full max-w-295 grid-cols-1 items-start gap-8 px-3 pb-8 pt-24 sm:px-6 sm:pt-32 lg:grid-cols-2 lg:items-center lg:gap-8 lg:px-10 lg:pb-8 lg:pt-24`}>
 				<div className="order-1">
-					<h1 className="max-w-140 text-[48px] font-bold leading-[1.08] tracking-[-0.03em] text-zinc-900 sm:text-[50px] lg:text-[48px]">
+					<h1 className={`max-w-140 text-[48px] font-bold leading-[1.08] tracking-[-0.03em] ${darkMode ? 'text-white' : 'text-zinc-900'} sm:text-[50px] lg:text-[48px]`}>
 						Start chatting with customers, anytime, anywhere with Apex
 					</h1>
 
-					<p className="mt-4 max-w-md text-[15px] leading-7 text-zinc-500 sm:mt-5 sm:text-[17px]">
+					<p className={`mt-4 max-w-md text-[15px] leading-7 ${darkMode ? 'text-gray-400' : 'text-zinc-500'} sm:mt-5 sm:text-[17px]`}>
 						Great software that allows you to chat from any place at any time without any interruption.
 					</p>
 
@@ -51,25 +53,25 @@ export default function Hero({ onSignIn, onSignUp }: HeroProps) {
 								/>
 							</div>
 							<div>
-								<p className="text-[39px] font-semibold leading-none tracking-[-0.03em] text-zinc-900">2,291</p>
-								<p className="mt-1 text-sm text-zinc-400">Happy Customers</p>
+								<p className={`text-[39px] font-semibold leading-none tracking-[-0.03em] ${darkMode ? 'text-white' : 'text-zinc-900'}`}>2,291</p>
+								<p className={`mt-1 text-sm ${darkMode ? 'text-gray-400' : 'text-zinc-400'}`}>Happy Customers</p>
 							</div>
 						</div>
 
-						<div className="hidden h-12 w-px bg-zinc-300 sm:block" />
+						<div className={`hidden h-12 w-px ${darkMode ? 'bg-gray-700' : 'bg-zinc-300'} sm:block`} />
 
 						<div>
-							<p className="text-[42px] font-semibold leading-none tracking-[-0.03em] text-zinc-900 sm:text-[38px]">4.8/5</p>
+							<p className={`text-[42px] font-semibold leading-none tracking-[-0.03em] ${darkMode ? 'text-white' : 'text-zinc-900'} sm:text-[38px]`}>4.8/5</p>
 							<div className="mt-2 flex items-center gap-2">
 								<p className="text-[15px] text-amber-400">★★★★★</p>
-								<span className="text-sm text-zinc-400">Rating</span>
+								<span className={`text-sm ${darkMode ? 'text-gray-400' : 'text-zinc-400'}`}>Rating</span>
 							</div>
 						</div>
 					</div>
 				</div>
 
 				<div className="relative order-2 mx-auto -mt-1 w-full max-w-140 overflow-hidden lg:order-2 lg:mt-0 lg:max-w-none">
-					<div className="pointer-events-none absolute right-4 top-16 hidden h-72.5 w-72.5 rounded-full border-4 border-zinc-900/70 lg:block" />
+					<div className={`pointer-events-none absolute right-4 top-16 hidden h-72.5 w-72.5 rounded-full border-4 ${darkMode ? 'border-gray-400/70' : 'border-zinc-900/70'} lg:block`} />
 
 					<img
 						src="/femalesmiling.png"

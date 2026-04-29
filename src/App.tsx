@@ -133,8 +133,6 @@ function App() {
 	if (protectedRoute === '/signin') {
 		return (
 			<SignInPage
-				darkMode={darkMode}
-				onToggleDarkMode={() => setDarkMode((prev) => !prev)}
 				onNavigateHome={() => navigateTo('/')}
 				onNavigateSignUp={() => navigateTo('/signup')}
 				onSubmit={handleSignInSubmit}
@@ -145,8 +143,6 @@ function App() {
 	if (protectedRoute === '/signup') {
 		return (
 			<SignUpPage
-				darkMode={darkMode}
-				onToggleDarkMode={() => setDarkMode((prev) => !prev)}
 				onNavigateHome={() => navigateTo('/')}
 				onNavigateSignIn={() => navigateTo('/signin')}
 				onSubmit={handleSignUpSubmit}
