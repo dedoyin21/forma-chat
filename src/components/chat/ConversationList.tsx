@@ -1,4 +1,4 @@
-import { Search, Plus, Users, MessageSquarePlus } from 'lucide-react';
+import { Plus, MessageSquarePlus, Hash, Circle } from 'lucide-react';
 
 interface Conversation {
   id: string;
@@ -31,95 +31,84 @@ export default function ConversationList({
   onSearchChange,
 }: ConversationListProps) {
   const filteredConversations = conversations.filter((conv) =>
-    conv.name.toLowerCase().includes(searchQuery.toLowerCase())
+    conv.name.toLowerCase().includes(searchQuery.toLowerCase()),
   );
 
+  const groupedConversations = {
+    channels: filteredConversations.filter((conv) => conv.type === 'group'),
+    direct: filteredConversations.filter((conv) => conv.type === 'direct'),
+  };
+
   return (
-    <div className="flex flex-col h-full bg-white dark:bg-gray-900 border-r border-gray-200 dark:border-gray-800">
-      {/* Header */}
-      <div className="p-6 border-b border-gray-200 dark:border-gray-800">
-        <div className="flex items-center justify-between mb-6">
-          <h1 className="text-2xl font-semibold text-gray-900 dark:text-white">
-            Messages
-          </h1>
-          <div className="flex items-center gap-2">
-            <button
-              onClick={onStartChat}
-              className="hover:bg-gray-100 dark:hover:bg-gray-800 p-2 rounded-lg transition-colors"
-              title="Start New Chat"
-            >
-              <MessageSquarePlus className="w-5 h-5 text-gray-600 dark:text-gray-400" />
+    <div className="flex h-full flex-col bg-[#201408] text-white">
+      <div className="flex-1 overflow-y-auto px-4 py-4">
+        <div className="mb-5">
+          <div className="mb-3 flex items-center justify-between">
+            <p className="text-xs uppercase tracking-[0.18em] text-[#8f8476]">Channels</p>
+            <button onClick={onCreateGroup} className="rounded-lg p-1 text-[#8f8476] transition hover:bg-[#2a1c0f] hover:text-white" title="Create Group">
+              <Plus size={16} />
             </button>
-            <button
-              onClick={onCreateGroup}
-              className="hover:bg-gray-100 dark:hover:bg-gray-800 p-2 rounded-lg transition-colors"
-              title="Create Group"
-            >
-              <Plus className="w-5 h-5 text-gray-600 dark:text-gray-400" />
-            </button>
+          </div>
+          <div className="space-y-1.5">
+            {groupedConversations.channels.map((conv) => (
+              <button
+                key={conv.id}
+                onClick={() => onSelectConversation(conv.id)}
+                className={`flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left transition-colors ${
+                  selectedConversation === conv.id ? 'bg-[#5a3209] text-[#ffb15f]' : 'hover:bg-[#2a1c0f]'
+                }`}
+              >
+                <Hash size={18} className={selectedConversation === conv.id ? 'text-[#ff8a00]' : 'text-[#7e766b]'} />
+                <div className="min-w-0 flex-1">
+                  <p className="truncate text-sm font-medium">{conv.name}</p>
+                </div>
+                {conv.unread > 0 && <span className="ml-2 rounded-full bg-[#ff8a00] px-2 py-0.5 text-[11px] font-semibold text-white">{conv.unread}</span>}
+              </button>
+            ))}
           </div>
         </div>
 
-        {/* Search */}
-        <div className="relative">
-          <Search className="absolute left-4 top-1/2 transform -translate-y-1/2 w-5 h-5 text-gray-400" />
-          <input
-            type="text"
-            placeholder="Search conversations..."
-            value={searchQuery}
-            onChange={(e) => onSearchChange(e.target.value)}
-            className="w-full pl-12 pr-4 py-3 bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl text-gray-900 dark:text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all"
-          />
+        <div>
+          <div className="mb-3 flex items-center justify-between">
+            <p className="text-xs uppercase tracking-[0.18em] text-[#8f8476]">Direct messages</p>
+            <button onClick={onStartChat} className="rounded-lg p-1 text-[#8f8476] transition hover:bg-[#2a1c0f] hover:text-white" title="Start New Chat">
+              <MessageSquarePlus size={16} />
+            </button>
+          </div>
+          <div className="space-y-1.5">
+            {groupedConversations.direct.map((conv) => (
+              <button
+                key={conv.id}
+                onClick={() => onSelectConversation(conv.id)}
+                className={`flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left transition-colors ${
+                  selectedConversation === conv.id ? 'bg-[#5a3209] text-[#ffb15f]' : 'hover:bg-[#2a1c0f]'
+                }`}
+              >
+                <div className="relative shrink-0">
+                  <div className="flex h-10 w-10 items-center justify-center rounded-full bg-[#f7efe6] text-sm font-semibold text-[#ff8a00]">{conv.avatar}</div>
+                  {conv.online && <Circle size={9} className="absolute -bottom-0.5 -right-0.5 fill-[#19c37d] text-[#19c37d]" />}
+                </div>
+                <div className="min-w-0 flex-1">
+                  <div className="flex items-center justify-between gap-2">
+                    <p className="truncate text-sm font-medium">{conv.name}</p>
+                    {conv.unread > 0 && <span className="rounded-full bg-[#ff8a00] px-2 py-0.5 text-[11px] font-semibold text-white">{conv.unread}</span>}
+                  </div>
+                  <p className="truncate text-xs text-[#8f8476]">{conv.lastMessage}</p>
+                </div>
+              </button>
+            ))}
+          </div>
         </div>
       </div>
 
-      {/* Conversations List */}
-      <div className="flex-1 overflow-y-auto">
-        {filteredConversations.map((conv) => (
-          <button
-            key={conv.id}
-            onClick={() => onSelectConversation(conv.id)}
-            className={`w-full p-5 flex items-start gap-4 hover:bg-gray-50 dark:hover:bg-gray-800 transition-colors border-b border-gray-100 dark:border-gray-800 ${
-              selectedConversation === conv.id
-                ? 'bg-blue-50 dark:bg-blue-900/20 border-l-4 border-l-blue-500'
-                : ''
-            }`}
-          >
-            <div className="relative shrink-0">
-              <div className="w-14 h-14 rounded-full bg-linear-to-br from-blue-400 to-purple-500 flex items-center justify-center text-2xl">
-                {conv.avatar}
-              </div>
-              {conv.type === 'direct' && conv.online && (
-                <span className="absolute bottom-0 right-0 w-4 h-4 bg-green-500 rounded-full border-2 border-white dark:border-gray-900" />
-              )}
-              {conv.type === 'group' && (
-                <span className="absolute -bottom-1 -right-1 w-6 h-6 bg-gray-700 dark:bg-gray-600 rounded-full flex items-center justify-center border-2 border-white dark:border-gray-900">
-                  <Users className="w-3 h-3 text-white" />
-                </span>
-              )}
-            </div>
-            <div className="flex-1 min-w-0 text-left">
-              <div className="flex items-center justify-between mb-1">
-                <h3 className="font-semibold text-gray-900 dark:text-white truncate">
-                  {conv.name}
-                </h3>
-                <span className="text-xs text-gray-500 dark:text-gray-400 shrink-0 ml-2">
-                  {conv.timestamp}
-                </span>
-              </div>
-              <div className="flex items-center justify-between">
-                <p className="text-sm text-gray-600 dark:text-gray-400 truncate">
-                  {conv.lastMessage}
-                </p>
-                {conv.unread > 0 && (
-                  <span className="ml-2 bg-blue-500 text-white text-xs px-2 py-1 rounded-full font-medium shrink-0">
-                    {conv.unread}
-                  </span>
-                )}
-              </div>
-            </div>
-          </button>
-        ))}
+      <div className="border-t border-[#2f2314] px-4 py-4">
+        <button
+          onClick={onCreateGroup}
+          className="flex w-full items-center justify-center gap-2 rounded-xl border border-[#342616] bg-[#2a1c0f] py-3 text-sm font-medium text-[#f3e7d1] transition hover:bg-[#332110]"
+        >
+          <Plus size={16} />
+          New group
+        </button>
       </div>
     </div>
   );

@@ -18,7 +18,7 @@ interface MessageListProps {
 
 export default function MessageList({ messages, isTyping = false }: MessageListProps) {
   return (
-    <div className="flex-1 overflow-y-auto px-4 md:px-6 py-6 space-y-6 bg-gray-50 dark:bg-gray-950">
+    <div className="space-y-6 bg-transparent px-0 py-0">
       {messages.map((msg) => (
         <MessageBubble
           key={msg.id}

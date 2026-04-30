@@ -16,9 +16,8 @@ export default function MessageInput({ onSendMessage }: MessageInputProps) {
   };
 
   return (
-    <div className="bg-white dark:bg-gray-900 border-t border-gray-200 dark:border-gray-800 px-4 md:px-6 py-5">
-      <div className="flex items-end gap-3">
-        <div className="flex-1 relative">
+    <div className="flex items-end gap-3">
+      <div className="relative flex-1">
           <textarea
             value={message}
             onChange={(e) => setMessage(e.target.value)}
@@ -28,24 +27,23 @@ export default function MessageInput({ onSendMessage }: MessageInputProps) {
                 handleSend();
               }
             }}
-            placeholder="Type a message..."
-            className="w-full px-5 py-4 bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-2xl resize-none text-gray-900 dark:text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all"
+            placeholder="Message #design-review"
+            className="w-full resize-none rounded-2xl border border-[#4a4742] bg-[#2a1c0f] px-5 py-4 text-white placeholder-[#8f8476] outline-none transition focus:border-[#ff8a00] focus:ring-2 focus:ring-[#ff8a00]/20"
             rows={1}
-            style={{ minHeight: '56px', maxHeight: '160px' }}
+            style={{ minHeight: '56px', maxHeight: '120px' }}
           />
-        </div>
-        <button
-          onClick={handleSend}
-          disabled={!message.trim()}
-          className={`p-4 rounded-2xl transition-all shrink-0 ${
-            message.trim()
-              ? 'bg-blue-500 hover:bg-blue-600 text-white shadow-lg hover:shadow-xl'
-              : 'bg-gray-200 dark:bg-gray-800 text-gray-400 cursor-not-allowed'
-          }`}
-        >
-          <Send className="w-6 h-6" />
-        </button>
       </div>
+      <button
+        onClick={handleSend}
+        disabled={!message.trim()}
+        className={`shrink-0 rounded-2xl p-4 transition-all ${
+          message.trim()
+            ? 'bg-[#ff8a00] text-white shadow-lg shadow-[#ff8a00]/20 hover:bg-[#ff9a1f]'
+            : 'cursor-not-allowed bg-[#2a1c0f] text-[#6f6558]'
+        }`}
+      >
+        <Send className="h-6 w-6" />
+      </button>
     </div>
   );
 }
