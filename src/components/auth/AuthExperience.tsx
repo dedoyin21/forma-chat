@@ -1,7 +1,6 @@
 import { AnimatePresence, motion } from 'framer-motion';
 import {
-  ArrowRight,
-  CheckCircle2,
+  Check,
   Eye,
   EyeOff,
   Github,
@@ -9,14 +8,10 @@ import {
   Mail,
   MessageSquareText,
   Moon,
-  MonitorPlay,
-  ShieldCheck,
-  Sparkles,
-  SunMedium,
+  Sun,
   User2,
-  Video,
 } from 'lucide-react';
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import type { FormEvent, ReactNode } from 'react';
 
 type AuthMode = 'signin' | 'signup';
@@ -40,23 +35,17 @@ interface InputFieldProps {
   id: string;
   label: string;
   value: string;
-  type?: 'text' | 'email' | 'password';
   placeholder: string;
   icon: ReactNode;
-  error?: string;
   touched?: boolean;
-  onBlur: () => void;
-  onChange: (value: string) => void;
-  showToggle?: boolean;
+  error?: string;
+  type?: 'text' | 'email' | 'password';
+  revealable?: boolean;
   revealed?: boolean;
   onToggleReveal?: () => void;
+  onBlur: () => void;
+  onChange: (value: string) => void;
 }
-
-const workspaceStats = [
-  { value: '12k+', label: 'daily conversations' },
-  { value: '94%', label: 'faster team handoffs' },
-  { value: '4.9/5', label: 'workflow satisfaction' },
-];
 
 const socialOptions = [
   {
@@ -90,75 +79,53 @@ const socialOptions = [
   },
 ];
 
-const testimonials = [
-  {
-    quote: 'Forma became our calm workspace layer across chat, calls, notes, and AI handoffs.',
-    author: 'Sarah Reed',
-    role: 'Head of Design, Luma',
-  },
-  {
-    quote: "The interface feels premium without getting in the team's way. That is rare.",
-    author: 'Daniel Okafor',
-    role: 'Product Lead, Northline',
-  },
-  {
-    quote: 'We replaced scattered tools with one shared operating space and adoption was instant.',
-    author: 'Maya Chen',
-    role: 'Operations Director, Marlow',
-  },
-];
-
-const animationEase: [number, number, number, number] = [0.22, 1, 0.36, 1];
-
-const fieldClassName =
-  'w-full rounded-2xl border bg-white/70 py-4 pl-12 text-[15px] text-slate-900 shadow-[0_12px_35px_rgba(15,23,42,0.08)] outline-none backdrop-blur-sm transition duration-200 placeholder:text-slate-400 dark:bg-slate-950/50 dark:text-slate-50 dark:placeholder:text-slate-500';
-
 function InputField({
   id,
   label,
   value,
-  type = 'text',
   placeholder,
   icon,
-  error,
   touched,
-  onBlur,
-  onChange,
-  showToggle,
+  error,
+  type = 'text',
+  revealable,
   revealed,
   onToggleReveal,
+  onBlur,
+  onChange,
 }: InputFieldProps) {
   const hasError = Boolean(touched && error);
 
   return (
     <div className="space-y-2">
-      <label htmlFor={id} className="text-sm font-medium text-slate-700 dark:text-slate-200">
+      <label htmlFor={id} className="text-xs font-medium text-zinc-500 dark:text-zinc-400">
         {label}
       </label>
-      <div className="relative">
-        <span className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 dark:text-slate-500">
+      <div
+        className={`relative rounded-2xl border bg-white transition dark:bg-zinc-900 ${
+          hasError
+            ? 'border-red-300 dark:border-red-500/50'
+            : 'border-zinc-200 focus-within:border-[#FB8E0B] dark:border-zinc-700 dark:focus-within:border-[#FB8E0B]'
+        }`}
+      >
+        <span className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-zinc-400">
           {icon}
         </span>
         <input
           id={id}
-          type={showToggle ? (revealed ? 'text' : 'password') : type}
+          type={revealable ? (revealed ? 'text' : 'password') : type}
           value={value}
           onBlur={onBlur}
           onChange={(event) => onChange(event.target.value)}
           placeholder={placeholder}
           aria-invalid={hasError}
-          aria-describedby={hasError ? `${id}-error` : undefined}
-          className={`${fieldClassName} ${
-            hasError
-              ? 'border-rose-300 focus:border-rose-400 focus:ring-4 focus:ring-rose-500/15 dark:border-rose-400/60 dark:focus:border-rose-300'
-              : 'border-white/70 focus:border-[#f58a07]/80 focus:ring-4 focus:ring-[#f58a07]/15 dark:border-white/10 dark:focus:border-[#ff9a2f]/70'
-          } ${showToggle ? 'pr-14' : 'pr-4'}`}
+          className="h-14 w-full rounded-2xl bg-transparent pl-12 pr-12 text-[15px] text-zinc-900 outline-none placeholder:text-zinc-400 dark:text-white dark:placeholder:text-zinc-500"
         />
-        {showToggle && onToggleReveal ? (
+        {revealable && onToggleReveal ? (
           <button
             type="button"
             onClick={onToggleReveal}
-            className="absolute right-4 top-1/2 -translate-y-1/2 text-slate-400 transition hover:text-slate-700 dark:text-slate-500 dark:hover:text-slate-200"
+            className="absolute right-4 top-1/2 -translate-y-1/2 text-zinc-400 transition hover:text-zinc-700 dark:hover:text-zinc-200"
             aria-label={revealed ? 'Hide password' : 'Show password'}
           >
             {revealed ? <EyeOff className="h-5 w-5" /> : <Eye className="h-5 w-5" />}
@@ -168,11 +135,10 @@ function InputField({
       <AnimatePresence initial={false}>
         {hasError ? (
           <motion.p
-            id={`${id}-error`}
-            initial={{ opacity: 0, y: -6 }}
+            initial={{ opacity: 0, y: -4 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -4 }}
-            className="text-sm text-rose-500 dark:text-rose-300"
+            className="text-xs text-red-500 dark:text-red-300"
           >
             {error}
           </motion.p>
@@ -201,85 +167,78 @@ export default function AuthExperience({
   const [rememberMe, setRememberMe] = useState(true);
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [serverError, setServerError] = useState<string | null>(null);
+  const [socialMessage, setSocialMessage] = useState<string | null>(null);
   const [touched, setTouched] = useState<Record<FieldName, boolean>>({
     name: false,
     email: false,
     password: false,
     confirmPassword: false,
   });
-  const [serverError, setServerError] = useState<string | null>(null);
-  const [infoMessage, setInfoMessage] = useState<string | null>(null);
-  const [isSubmitting, setIsSubmitting] = useState(false);
-  const [testimonialIndex, setTestimonialIndex] = useState(0);
 
-  useEffect(() => {
-    const timer = window.setInterval(() => {
-      setTestimonialIndex((current) => (current + 1) % testimonials.length);
-    }, 5000);
+  const currentTitle = title ?? (mode === 'signin' ? 'Welcome Back' : 'Create Account');
+  const currentSubtitle =
+    subtitle ??
+    (mode === 'signin'
+      ? 'Welcome back, please enter your details'
+      : 'Create your account to start chatting with your team');
 
-    return () => {
-      window.clearInterval(timer);
-    };
-  }, []);
-
-  useEffect(() => {
-    setServerError(null);
-    setInfoMessage(null);
-    setTouched({
-      name: false,
-      email: false,
-      password: false,
-      confirmPassword: false,
-    });
-  }, [mode]);
-
-  const fieldErrors = useMemo(() => {
+  const errors = useMemo(() => {
     const nextErrors: Partial<Record<FieldName, string>> = {};
-    const emailValue = email.trim();
+    const normalizedEmail = email.trim();
 
     if (mode === 'signup' && !name.trim()) {
-      nextErrors.name = 'Enter the full name you want visible to teammates.';
+      nextErrors.name = 'Please enter your full name.';
     }
 
-    if (!emailValue) {
-      nextErrors.email = 'Use your work email to continue.';
-    } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emailValue)) {
-      nextErrors.email = 'Enter a valid email address.';
+    if (!normalizedEmail) {
+      nextErrors.email = 'Please enter your work email.';
+    } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail)) {
+      nextErrors.email = 'Please enter a valid email address.';
     }
 
     if (!password.trim()) {
-      nextErrors.password = 'Enter your password.';
+      nextErrors.password = 'Please enter your password.';
     } else if (mode === 'signup' && password.trim().length < 6) {
-      nextErrors.password = 'Use at least 6 characters for your password.';
+      nextErrors.password = 'Password must be at least 6 characters.';
     }
 
     if (mode === 'signup') {
       if (!confirmPassword.trim()) {
-        nextErrors.confirmPassword = 'Confirm your password to finish creating the account.';
+        nextErrors.confirmPassword = 'Please confirm your password.';
       } else if (confirmPassword !== password) {
-        nextErrors.confirmPassword = 'Passwords do not match yet.';
+        nextErrors.confirmPassword = 'Passwords do not match.';
       }
     }
 
     return nextErrors;
   }, [confirmPassword, email, mode, name, password]);
 
-  const currentTitle =
-    title ?? (mode === 'signin' ? 'Welcome back to your workspace' : 'Create a workspace account');
-  const currentSubtitle =
-    subtitle ??
-    (mode === 'signin'
-      ? 'Sign in to pick up conversations, meetings, and AI handoffs right where you left them.'
-      : 'Create your account to start collaborating with your team in one calm, focused space.');
-
-  const markTouched = (field: FieldName) => {
+  const setFieldTouched = (field: FieldName) => {
     setTouched((current) => ({ ...current, [field]: true }));
+  };
+
+  const switchMode = (nextMode: AuthMode) => {
+    setServerError(null);
+    setSocialMessage(null);
+
+    if (nextMode === mode) {
+      return;
+    }
+
+    if (nextMode === 'signin') {
+      onNavigateSignIn();
+      return;
+    }
+
+    onNavigateSignUp();
   };
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    setInfoMessage(null);
     setServerError(null);
+    setSocialMessage(null);
 
     const requiredFields: FieldName[] =
       mode === 'signin'
@@ -294,17 +253,13 @@ export default function AuthExperience({
       return nextTouched;
     });
 
-    const hasErrors = requiredFields.some((field) => fieldErrors[field]);
+    const hasErrors = requiredFields.some((field) => errors[field]);
     if (hasErrors) {
       return;
     }
 
     try {
       setIsSubmitting(true);
-      await new Promise((resolve) => {
-        window.setTimeout(resolve, 700);
-      });
-
       const result =
         mode === 'signin'
           ? await onSubmitSignIn(email, password)
@@ -320,580 +275,298 @@ export default function AuthExperience({
 
   const handleSocialClick = (provider: string) => {
     setServerError(null);
-    setInfoMessage(`${provider} sign-in is not wired up yet in this local prototype.`);
-  };
-
-  const switchMode = (nextMode: AuthMode) => {
-    if (nextMode === mode) {
-      return;
-    }
-
-    if (nextMode === 'signin') {
-      onNavigateSignIn();
-      return;
-    }
-
-    onNavigateSignUp();
+    setSocialMessage(`${provider} login is not connected yet.`);
   };
 
   return (
-    <div className="relative min-h-screen overflow-hidden bg-[#f3efe9] text-slate-900 dark:bg-[#09090b] dark:text-slate-50">
-      <div className="pointer-events-none absolute inset-0 overflow-hidden">
-        <div className="absolute -left-24 top-8 h-72 w-72 rounded-full bg-[#f58a07]/15 blur-3xl dark:bg-[#f58a07]/20" />
-        <div className="absolute right-[-6rem] top-20 h-80 w-80 rounded-full bg-sky-300/35 blur-3xl dark:bg-sky-400/15" />
-        <div className="absolute bottom-[-3rem] left-1/2 h-72 w-72 -translate-x-1/2 rounded-full bg-emerald-200/30 blur-3xl dark:bg-emerald-400/10" />
-      </div>
-
-      <div className="relative mx-auto flex min-h-screen max-w-[1600px] items-center px-4 py-4 sm:px-6 lg:px-8">
-        <motion.section
-          initial={{ opacity: 0, y: 24 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.8, ease: animationEase }}
-          className="grid w-full overflow-hidden rounded-[32px] border border-white/70 bg-white/55 shadow-[0_30px_80px_rgba(15,23,42,0.16)] backdrop-blur-xl dark:border-white/10 dark:bg-white/5 dark:shadow-[0_30px_80px_rgba(2,8,23,0.45)] lg:grid-cols-[minmax(0,0.92fr)_minmax(0,1.08fr)]"
-        >
-          <div className="relative flex min-h-full flex-col border-b border-slate-200/70 px-5 py-5 sm:px-8 sm:py-8 dark:border-white/10 lg:border-b-0 lg:border-r lg:px-12 lg:py-10">
+    <div className={`min-h-screen ${darkMode ? 'bg-[#18181b]' : 'bg-[#f3f3f3]'} px-4 py-4 sm:px-6 sm:py-6`}>
+      <motion.section
+        initial={{ opacity: 0, y: 16 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.35 }}
+        className={`mx-auto grid min-h-[calc(100vh-2rem)] max-w-[1320px] overflow-hidden rounded-[32px] border ${
+          darkMode
+            ? 'border-zinc-800 bg-[#111111]'
+            : 'border-zinc-200 bg-white'
+        } shadow-[0_20px_60px_rgba(15,23,42,0.08)] lg:grid-cols-[minmax(0,0.95fr)_minmax(0,1.05fr)]`}
+      >
+        <div className="flex flex-col justify-between px-6 py-7 sm:px-10 sm:py-10 lg:px-16 lg:py-14">
+          <div>
             <div className="flex items-center justify-between gap-4">
-              <button
-                type="button"
-                onClick={onNavigateHome}
-                className="inline-flex items-center gap-3 rounded-full border border-white/70 bg-white/70 px-3 py-2 text-left shadow-sm backdrop-blur-sm transition hover:border-[#f58a07]/30 hover:shadow-[0_12px_30px_rgba(245,138,7,0.12)] dark:border-white/10 dark:bg-white/5 dark:hover:border-[#f58a07]/40"
-                aria-label="Forma home"
-              >
-                <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-gradient-to-br from-[#ff9a2f] via-[#f58a07] to-[#d86a00] text-white shadow-[0_14px_28px_rgba(245,138,7,0.28)]">
+              <button onClick={onNavigateHome} className="inline-flex items-center gap-3" aria-label="Forma home">
+                <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#FB8E0B] text-white">
                   <MessageSquareText className="h-5 w-5" />
                 </span>
-                <span>
-                  <span className="block text-[15px] font-semibold tracking-[-0.02em]">Forma</span>
-                  <span className="block text-xs text-slate-500 dark:text-slate-400">Workspace chat</span>
+                <span className="text-xl font-semibold tracking-[-0.02em]">
+                  <span className="text-[#f58a07]">F</span>
+                  <span className={darkMode ? 'text-white' : 'text-[#f27106]'}>orma</span>
                 </span>
               </button>
 
               <button
                 type="button"
                 onClick={onToggleDarkMode}
-                className="inline-flex h-11 w-11 items-center justify-center rounded-full border border-white/70 bg-white/70 text-slate-600 shadow-sm transition hover:border-[#f58a07]/30 hover:text-[#f58a07] dark:border-white/10 dark:bg-white/5 dark:text-slate-300 dark:hover:border-[#f58a07]/40 dark:hover:text-[#ffb35f]"
+                className={`inline-flex h-10 w-10 items-center justify-center rounded-xl border transition ${
+                  darkMode
+                    ? 'border-zinc-700 text-zinc-300 hover:border-zinc-600'
+                    : 'border-zinc-200 text-zinc-600 hover:border-zinc-300'
+                }`}
                 aria-label={darkMode ? 'Switch to light mode' : 'Switch to dark mode'}
               >
-                {darkMode ? <SunMedium className="h-5 w-5" /> : <Moon className="h-5 w-5" />}
+                {darkMode ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
               </button>
             </div>
 
-            <div className="mt-8 flex flex-wrap items-center gap-3">
-              <span className="inline-flex items-center gap-2 rounded-full border border-emerald-200/70 bg-emerald-50/80 px-3 py-1.5 text-xs font-medium text-emerald-700 dark:border-emerald-400/20 dark:bg-emerald-400/10 dark:text-emerald-200">
-                <ShieldCheck className="h-3.5 w-3.5" />
-                Secure login
-              </span>
-              <span className="inline-flex items-center gap-2 rounded-full border border-white/80 bg-white/75 px-3 py-1.5 text-xs font-medium text-slate-600 dark:border-white/10 dark:bg-white/5 dark:text-slate-300">
-                <Sparkles className="h-3.5 w-3.5 text-[#f58a07]" />
-                AI-ready workspace
-              </span>
-            </div>
-
-            <div className="mt-8">
-              <h1 className="max-w-xl text-[2.4rem] font-semibold leading-[1.04] tracking-[-0.04em] text-slate-950 dark:text-white sm:text-[3.1rem]">
+            <div className="mx-auto mt-12 w-full max-w-[360px] lg:mt-20">
+              <h1 className={`text-[2.2rem] font-semibold tracking-[-0.04em] ${darkMode ? 'text-white' : 'text-zinc-900'}`}>
                 {currentTitle}
               </h1>
-              <p className="mt-4 max-w-xl text-[15px] leading-7 text-slate-600 dark:text-slate-300 sm:text-[16px]">
-                {currentSubtitle}
-              </p>
-            </div>
+              <p className={`mt-2 text-sm ${darkMode ? 'text-zinc-400' : 'text-zinc-500'}`}>{currentSubtitle}</p>
 
-            <div className="mt-8 rounded-[28px] border border-white/80 bg-white/72 p-1.5 shadow-[0_14px_36px_rgba(15,23,42,0.08)] backdrop-blur-sm dark:border-white/10 dark:bg-white/5">
-              <div className="relative grid grid-cols-2 gap-1">
-                <motion.div
-                  layout
-                  transition={{ type: 'spring', stiffness: 320, damping: 30 }}
-                  className={`absolute inset-y-0 w-[calc(50%-0.125rem)] rounded-[22px] bg-gradient-to-r from-[#ffb05a] via-[#f58a07] to-[#df7606] shadow-[0_14px_24px_rgba(245,138,7,0.28)] ${
-                    mode === 'signin' ? 'left-0' : 'left-[calc(50%+0.125rem)]'
-                  }`}
-                />
-                <button
-                  type="button"
-                  onClick={() => switchMode('signin')}
-                  className={`relative z-10 rounded-[22px] px-4 py-3 text-sm font-semibold transition sm:text-[15px] ${
-                    mode === 'signin' ? 'text-white' : 'text-slate-600 dark:text-slate-300'
-                  }`}
-                >
-                  Sign in
-                </button>
-                <button
-                  type="button"
-                  onClick={() => switchMode('signup')}
-                  className={`relative z-10 rounded-[22px] px-4 py-3 text-sm font-semibold transition sm:text-[15px] ${
-                    mode === 'signup' ? 'text-white' : 'text-slate-600 dark:text-slate-300'
-                  }`}
-                >
-                  Create account
-                </button>
-              </div>
-            </div>
-
-            <motion.form
-              key={mode}
-              initial={{ opacity: 0, y: 8 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.35, ease: animationEase }}
-              onSubmit={handleSubmit}
-              className="mt-8 space-y-5"
-            >
-              <AnimatePresence initial={false}>
-                {mode === 'signup' ? (
+              <div className={`mt-8 rounded-2xl p-1 ${darkMode ? 'bg-zinc-900' : 'bg-zinc-100'}`}>
+                <div className="relative grid grid-cols-2">
                   <motion.div
-                    initial={{ opacity: 0, y: -8, height: 0 }}
-                    animate={{ opacity: 1, y: 0, height: 'auto' }}
-                    exit={{ opacity: 0, y: -8, height: 0 }}
-                    transition={{ duration: 0.28, ease: animationEase }}
+                    layout
+                    transition={{ type: 'spring', stiffness: 360, damping: 30 }}
+                    className={`absolute inset-y-0 w-1/2 rounded-[14px] ${
+                      darkMode ? 'bg-zinc-800' : 'bg-white shadow-sm'
+                    } ${mode === 'signin' ? 'left-0' : 'left-1/2'}`}
+                  />
+                  <button
+                    type="button"
+                    onClick={() => switchMode('signin')}
+                    className={`relative z-10 rounded-[14px] px-4 py-3 text-sm font-medium ${
+                      mode === 'signin'
+                        ? darkMode
+                          ? 'text-white'
+                          : 'text-zinc-900'
+                        : 'text-zinc-500'
+                    }`}
                   >
-                    <InputField
-                      id="signup-name"
-                      label="Full name"
-                      value={name}
-                      placeholder="Jane Cooper"
-                      icon={<User2 className="h-5 w-5" />}
-                      error={fieldErrors.name}
-                      touched={touched.name}
-                      onBlur={() => markTouched('name')}
-                      onChange={setName}
-                    />
-                  </motion.div>
-                ) : null}
-              </AnimatePresence>
-
-              <InputField
-                id="auth-email"
-                label="Work email"
-                type="email"
-                value={email}
-                placeholder="you@company.com"
-                icon={<Mail className="h-5 w-5" />}
-                error={fieldErrors.email}
-                touched={touched.email}
-                onBlur={() => markTouched('email')}
-                onChange={setEmail}
-              />
-
-              <InputField
-                id="auth-password"
-                label="Password"
-                value={password}
-                placeholder={mode === 'signin' ? 'Enter your password' : 'At least 6 characters'}
-                icon={<LockKeyhole className="h-5 w-5" />}
-                error={fieldErrors.password}
-                touched={touched.password}
-                onBlur={() => markTouched('password')}
-                onChange={setPassword}
-                showToggle
-                revealed={showPassword}
-                onToggleReveal={() => setShowPassword((current) => !current)}
-              />
-
-              <AnimatePresence initial={false}>
-                {mode === 'signup' ? (
-                  <motion.div
-                    initial={{ opacity: 0, y: -8, height: 0 }}
-                    animate={{ opacity: 1, y: 0, height: 'auto' }}
-                    exit={{ opacity: 0, y: -8, height: 0 }}
-                    transition={{ duration: 0.28, ease: animationEase }}
+                    Sign In
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => switchMode('signup')}
+                    className={`relative z-10 rounded-[14px] px-4 py-3 text-sm font-medium ${
+                      mode === 'signup'
+                        ? darkMode
+                          ? 'text-white'
+                          : 'text-zinc-900'
+                        : 'text-zinc-500'
+                    }`}
                   >
-                    <InputField
-                      id="signup-confirm-password"
-                      label="Confirm password"
-                      value={confirmPassword}
-                      placeholder="Re-enter your password"
-                      icon={<CheckCircle2 className="h-5 w-5" />}
-                      error={fieldErrors.confirmPassword}
-                      touched={touched.confirmPassword}
-                      onBlur={() => markTouched('confirmPassword')}
-                      onChange={setConfirmPassword}
-                      showToggle
-                      revealed={showConfirmPassword}
-                      onToggleReveal={() => setShowConfirmPassword((current) => !current)}
-                    />
-                  </motion.div>
-                ) : null}
-              </AnimatePresence>
-
-              <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-                <label className="inline-flex items-center gap-3 text-sm text-slate-600 dark:text-slate-300">
-                  <span className="relative flex h-5 w-5 items-center justify-center">
-                    <input
-                      type="checkbox"
-                      checked={rememberMe}
-                      onChange={(event) => setRememberMe(event.target.checked)}
-                      className="peer h-5 w-5 appearance-none rounded-md border border-slate-300 bg-white/80 shadow-sm outline-none transition checked:border-[#f58a07] checked:bg-[#f58a07] focus:ring-4 focus:ring-[#f58a07]/15 dark:border-white/15 dark:bg-white/5"
-                    />
-                    <CheckCircle2 className="pointer-events-none absolute h-3.5 w-3.5 scale-75 text-white opacity-0 transition peer-checked:scale-100 peer-checked:opacity-100" />
-                  </span>
-                  Keep me signed in on this device
-                </label>
-                <button
-                  type="button"
-                  onClick={onNavigateHome}
-                  className="text-left text-sm font-semibold text-[#d66f04] transition hover:text-[#f58a07] dark:text-[#ffb35f] dark:hover:text-[#ffc57f]"
-                >
-                  Forgot password?
-                </button>
-              </div>
-
-              <AnimatePresence initial={false}>
-                {serverError ? (
-                  <motion.div
-                    initial={{ opacity: 0, y: -8 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    exit={{ opacity: 0, y: -8 }}
-                    className="rounded-2xl border border-rose-200/80 bg-rose-50/90 px-4 py-3 text-sm text-rose-600 dark:border-rose-400/30 dark:bg-rose-500/10 dark:text-rose-200"
-                  >
-                    {serverError}
-                  </motion.div>
-                ) : null}
-              </AnimatePresence>
-
-              <AnimatePresence initial={false}>
-                {infoMessage ? (
-                  <motion.div
-                    initial={{ opacity: 0, y: -8 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    exit={{ opacity: 0, y: -8 }}
-                    className="rounded-2xl border border-sky-200/80 bg-sky-50/90 px-4 py-3 text-sm text-sky-700 dark:border-sky-400/20 dark:bg-sky-500/10 dark:text-sky-200"
-                  >
-                    {infoMessage}
-                  </motion.div>
-                ) : null}
-              </AnimatePresence>
-
-              <motion.button
-                whileHover={{ y: -1, scale: 1.01 }}
-                whileTap={{ scale: 0.99 }}
-                type="submit"
-                disabled={isSubmitting}
-                className="group relative flex w-full items-center justify-center gap-3 overflow-hidden rounded-2xl bg-gradient-to-r from-[#ffb05a] via-[#f58a07] to-[#d66f04] px-5 py-4 text-[15px] font-semibold text-white shadow-[0_18px_34px_rgba(245,138,7,0.32)] transition disabled:cursor-not-allowed disabled:opacity-80"
-              >
-                <motion.span
-                  className="absolute inset-y-0 left-0 bg-white/20"
-                  initial={false}
-                  animate={{ width: isSubmitting ? '100%' : '0%' }}
-                  transition={{ duration: isSubmitting ? 0.7 : 0.2, ease: 'easeInOut' }}
-                />
-                <span className="relative z-10">
-                  {isSubmitting
-                    ? mode === 'signin'
-                      ? 'Signing you in...'
-                      : 'Creating your account...'
-                    : mode === 'signin'
-                      ? 'Continue to workspace'
-                      : 'Create and continue'}
-                </span>
-                <span className="relative z-10 flex h-6 w-6 items-center justify-center rounded-full bg-white/20 transition group-hover:bg-white/30">
-                  {isSubmitting ? (
-                    <motion.span
-                      animate={{ rotate: 360 }}
-                      transition={{ duration: 0.9, repeat: Number.POSITIVE_INFINITY, ease: 'linear' }}
-                      className="block h-3.5 w-3.5 rounded-full border-2 border-white/35 border-t-white"
-                    />
-                  ) : (
-                    <ArrowRight className="h-4 w-4" />
-                  )}
-                </span>
-              </motion.button>
-            </motion.form>
-
-            <div className="my-8 flex items-center gap-4">
-              <div className="h-px flex-1 bg-slate-200/80 dark:bg-white/10" />
-              <span className="text-xs font-medium uppercase tracking-[0.22em] text-slate-400 dark:text-slate-500">
-                or continue with
-              </span>
-              <div className="h-px flex-1 bg-slate-200/80 dark:bg-white/10" />
-            </div>
-
-            <div className="grid gap-3 sm:grid-cols-3">
-              {socialOptions.map((option) => (
-                <motion.button
-                  key={option.id}
-                  type="button"
-                  whileHover={{ y: -1 }}
-                  whileTap={{ scale: 0.98 }}
-                  onClick={() => handleSocialClick(option.label)}
-                  className="inline-flex items-center justify-center gap-2 rounded-2xl border border-white/75 bg-white/80 px-4 py-3 text-sm font-medium text-slate-700 shadow-sm transition hover:border-[#f58a07]/30 hover:text-slate-950 dark:border-white/10 dark:bg-white/5 dark:text-slate-200 dark:hover:border-[#f58a07]/40"
-                >
-                  {option.icon}
-                  <span>{option.label}</span>
-                </motion.button>
-              ))}
-            </div>
-
-            <div className="mt-8 rounded-[28px] border border-white/80 bg-white/65 p-5 backdrop-blur-sm dark:border-white/10 dark:bg-white/5">
-              <div className="flex flex-wrap items-center justify-between gap-3">
-                <div>
-                  <p className="text-sm font-semibold text-slate-900 dark:text-white">Trusted by modern teams</p>
-                  <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">Built for messaging, calls, files, and AI collaboration.</p>
+                    Signup
+                  </button>
                 </div>
-                <span className="inline-flex items-center gap-2 rounded-full bg-slate-900 px-3 py-1.5 text-xs font-medium text-white dark:bg-white dark:text-slate-900">
-                  <ShieldCheck className="h-3.5 w-3.5" />
-                  SOC 2-ready UI
-                </span>
               </div>
-              <div className="mt-4 grid gap-3 sm:grid-cols-3">
-                {workspaceStats.map((stat) => (
-                  <div
-                    key={stat.label}
-                    className="rounded-2xl border border-slate-200/80 bg-slate-50/90 px-4 py-3 dark:border-white/8 dark:bg-slate-950/35"
+
+              <form onSubmit={handleSubmit} className="mt-6 space-y-4">
+                <AnimatePresence initial={false}>
+                  {mode === 'signup' ? (
+                    <motion.div
+                      initial={{ opacity: 0, y: -6, height: 0 }}
+                      animate={{ opacity: 1, y: 0, height: 'auto' }}
+                      exit={{ opacity: 0, y: -6, height: 0 }}
+                      transition={{ duration: 0.22 }}
+                    >
+                      <InputField
+                        id="signup-name"
+                        label="Full Name"
+                        value={name}
+                        placeholder="Jane Cooper"
+                        icon={<User2 className="h-4 w-4" />}
+                        touched={touched.name}
+                        error={errors.name}
+                        onBlur={() => setFieldTouched('name')}
+                        onChange={setName}
+                      />
+                    </motion.div>
+                  ) : null}
+                </AnimatePresence>
+
+                <InputField
+                  id="auth-email"
+                  label="Email Address"
+                  value={email}
+                  placeholder="you@company.com"
+                  type="email"
+                  icon={<Mail className="h-4 w-4" />}
+                  touched={touched.email}
+                  error={errors.email}
+                  onBlur={() => setFieldTouched('email')}
+                  onChange={setEmail}
+                />
+
+                <InputField
+                  id="auth-password"
+                  label="Password"
+                  value={password}
+                  placeholder={mode === 'signin' ? 'Enter password' : 'At least 6 characters'}
+                  icon={<LockKeyhole className="h-4 w-4" />}
+                  touched={touched.password}
+                  error={errors.password}
+                  revealable
+                  revealed={showPassword}
+                  onToggleReveal={() => setShowPassword((current) => !current)}
+                  onBlur={() => setFieldTouched('password')}
+                  onChange={setPassword}
+                />
+
+                <AnimatePresence initial={false}>
+                  {mode === 'signup' ? (
+                    <motion.div
+                      initial={{ opacity: 0, y: -6, height: 0 }}
+                      animate={{ opacity: 1, y: 0, height: 'auto' }}
+                      exit={{ opacity: 0, y: -6, height: 0 }}
+                      transition={{ duration: 0.22 }}
+                    >
+                      <InputField
+                        id="signup-confirm-password"
+                        label="Confirm Password"
+                        value={confirmPassword}
+                        placeholder="Confirm password"
+                        icon={<LockKeyhole className="h-4 w-4" />}
+                        touched={touched.confirmPassword}
+                        error={errors.confirmPassword}
+                        revealable
+                        revealed={showConfirmPassword}
+                        onToggleReveal={() => setShowConfirmPassword((current) => !current)}
+                        onBlur={() => setFieldTouched('confirmPassword')}
+                        onChange={setConfirmPassword}
+                      />
+                    </motion.div>
+                  ) : null}
+                </AnimatePresence>
+
+                <div className="flex items-center justify-between gap-4 pt-1">
+                  <label className={`inline-flex items-center gap-3 text-sm ${darkMode ? 'text-zinc-400' : 'text-zinc-500'}`}>
+                    <span className="relative flex h-5 w-5 items-center justify-center">
+                      <input
+                        type="checkbox"
+                        checked={rememberMe}
+                        onChange={(event) => setRememberMe(event.target.checked)}
+                        className="peer h-5 w-5 appearance-none rounded-md border border-zinc-300 bg-white dark:border-zinc-700 dark:bg-zinc-900"
+                      />
+                      <Check className="pointer-events-none absolute h-3.5 w-3.5 text-[#FB8E0B] opacity-0 peer-checked:opacity-100" />
+                    </span>
+                    Remember me
+                  </label>
+
+                  <button type="button" onClick={onNavigateHome} className="text-sm font-medium text-[#f58a07]">
+                    Forgot password?
+                  </button>
+                </div>
+
+                <AnimatePresence initial={false}>
+                  {serverError ? (
+                    <motion.div
+                      initial={{ opacity: 0, y: -4 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      exit={{ opacity: 0, y: -4 }}
+                      className="rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-600 dark:border-red-500/30 dark:bg-red-500/10 dark:text-red-200"
+                    >
+                      {serverError}
+                    </motion.div>
+                  ) : null}
+                </AnimatePresence>
+
+                <AnimatePresence initial={false}>
+                  {socialMessage ? (
+                    <motion.div
+                      initial={{ opacity: 0, y: -4 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      exit={{ opacity: 0, y: -4 }}
+                      className="rounded-2xl border border-zinc-200 bg-zinc-50 px-4 py-3 text-sm text-zinc-600 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-300"
+                    >
+                      {socialMessage}
+                    </motion.div>
+                  ) : null}
+                </AnimatePresence>
+
+                <motion.button
+                  whileHover={{ y: -1 }}
+                  whileTap={{ scale: 0.99 }}
+                  type="submit"
+                  disabled={isSubmitting}
+                  className="flex h-14 w-full items-center justify-center rounded-2xl bg-[#FB8E0B] text-sm font-semibold text-white transition hover:bg-[#e47e06] disabled:cursor-not-allowed disabled:opacity-75"
+                >
+                  {isSubmitting ? 'Please wait...' : 'Continue'}
+                </motion.button>
+              </form>
+
+              <div className="my-6 flex items-center gap-4">
+                <div className={`h-px flex-1 ${darkMode ? 'bg-zinc-800' : 'bg-zinc-200'}`} />
+                <span className={`text-sm ${darkMode ? 'text-zinc-500' : 'text-zinc-400'}`}>Or Continue With</span>
+                <div className={`h-px flex-1 ${darkMode ? 'bg-zinc-800' : 'bg-zinc-200'}`} />
+              </div>
+
+              <div className="flex items-center justify-center gap-4">
+                {socialOptions.map((option) => (
+                  <button
+                    key={option.id}
+                    type="button"
+                    onClick={() => handleSocialClick(option.label)}
+                    className={`flex h-12 w-12 items-center justify-center rounded-full border transition ${
+                      darkMode
+                        ? 'border-zinc-700 bg-zinc-900 text-white hover:border-zinc-600'
+                        : 'border-zinc-200 bg-white text-zinc-900 hover:border-zinc-300'
+                    }`}
+                    aria-label={`Continue with ${option.label}`}
                   >
-                    <div className="text-xl font-semibold tracking-[-0.03em] text-slate-900 dark:text-white">{stat.value}</div>
-                    <div className="mt-1 text-sm text-slate-500 dark:text-slate-400">{stat.label}</div>
-                  </div>
+                    {option.icon}
+                  </button>
                 ))}
               </div>
             </div>
           </div>
 
-          <div className="relative min-h-[420px] overflow-hidden bg-[linear-gradient(145deg,#edf6ff_0%,#d6ebff_42%,#d7f4ee_100%)] px-5 py-8 dark:bg-[linear-gradient(145deg,#08101f_0%,#0f2036_48%,#0b1826_100%)] sm:px-8 lg:min-h-[820px] lg:px-10 lg:py-10">
-            <div className="absolute inset-0 opacity-80">
-              <div className="absolute inset-y-0 left-[18%] w-px bg-white/35 dark:bg-white/8" />
-              <div className="absolute inset-y-0 right-[18%] w-px bg-white/25 dark:bg-white/6" />
-              <div className="absolute left-[52%] top-10 h-24 w-px bg-white/25 dark:bg-white/8" />
-              <div className="absolute right-12 top-28 h-[4.5rem] w-[4.5rem] rounded-full border border-white/25 bg-white/10 blur-sm dark:border-white/10 dark:bg-white/5" />
-            </div>
+          <p className={`mx-auto mt-10 hidden max-w-[360px] text-center text-sm leading-6 lg:block ${darkMode ? 'text-zinc-500' : 'text-zinc-400'}`}>
+            Trusted by modern teams to keep conversations, decisions, and collaboration in one place.
+          </p>
+        </div>
 
-            <motion.div
-              animate={{ y: [0, -10, 0] }}
-              transition={{ duration: 5.5, repeat: Number.POSITIVE_INFINITY, ease: 'easeInOut' }}
-              className="absolute left-6 top-6 rounded-full border border-white/50 bg-white/70 px-4 py-2 text-sm font-medium text-slate-700 shadow-[0_15px_30px_rgba(15,23,42,0.12)] backdrop-blur dark:border-white/10 dark:bg-white/8 dark:text-slate-200"
-            >
-              12 teammates online
-            </motion.div>
+        <div className="relative hidden overflow-hidden bg-[linear-gradient(180deg,#dff0ff_0%,#bfe2ff_100%)] lg:flex lg:items-center lg:justify-center dark:bg-[linear-gradient(180deg,#142338_0%,#1a314f_100%)]">
+          <div className="absolute inset-0">
+            <div className="absolute left-[22%] top-0 h-full w-px bg-white/35 dark:bg-white/10" />
+            <div className="absolute right-[24%] top-0 h-full w-px bg-white/25 dark:bg-white/8" />
+            <div className="absolute left-[55%] top-16 h-24 w-px bg-white/25 dark:bg-white/8" />
+            <div className="absolute left-[35%] bottom-12 h-20 w-px bg-white/20 dark:bg-white/6" />
+          </div>
 
-            <motion.div
-              animate={{ y: [0, 12, 0] }}
-              transition={{ duration: 6.4, repeat: Number.POSITIVE_INFINITY, ease: 'easeInOut' }}
-              className="absolute right-6 top-16 rounded-[22px] border border-white/50 bg-white/78 p-4 shadow-[0_16px_40px_rgba(15,23,42,0.12)] backdrop-blur dark:border-white/10 dark:bg-white/8"
-            >
-              <div className="flex items-center gap-3">
-                <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br from-[#ffb668] to-[#f58a07] text-white shadow-[0_12px_24px_rgba(245,138,7,0.28)]">
-                  <Sparkles className="h-5 w-5" />
-                </div>
-                <div>
-                  <div className="text-sm font-semibold text-slate-900 dark:text-white">AI handoff</div>
-                  <div className="text-xs text-slate-500 dark:text-slate-400">3 summaries ready</div>
+          <motion.div
+            animate={{ y: [0, -10, 0] }}
+            transition={{ duration: 5, repeat: Number.POSITIVE_INFINITY, ease: 'easeInOut' }}
+            className="relative"
+          >
+            <div className="absolute inset-0 scale-110 rounded-[42px] bg-[#60b8ff]/30 blur-3xl dark:bg-[#60b8ff]/15" />
+            <div className="relative rounded-[40px] bg-[linear-gradient(180deg,#66b8ff_0%,#2d83dd_100%)] p-8 shadow-[0_35px_80px_rgba(57,132,222,0.28)]">
+              <div className="rounded-[34px] bg-[linear-gradient(180deg,#1c5ea2_0%,#15497c_100%)] p-8 shadow-[inset_0_2px_10px_rgba(255,255,255,0.12)]">
+                <div className="flex h-[320px] w-[290px] flex-col justify-between rounded-[28px] border border-white/10 bg-[radial-gradient(circle_at_top,#2d6fae_0%,#174a7c_70%)] p-6 text-white">
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <p className="text-xs uppercase tracking-[0.22em] text-sky-100/70">Workspace</p>
+                      <p className="mt-1 text-2xl font-semibold tracking-[-0.03em]">Forma</p>
+                    </div>
+                    <div className="rounded-full bg-white/10 px-3 py-1 text-xs">Secure</div>
+                  </div>
+
+                  <div className="mx-auto flex h-36 w-36 items-center justify-center rounded-[32px] bg-[linear-gradient(180deg,#6fd8f0_0%,#4ba6ea_100%)] shadow-[inset_0_8px_20px_rgba(255,255,255,0.25)]">
+                    <div className="flex h-24 w-24 items-center justify-center rounded-[26px] bg-[linear-gradient(180deg,#1c5f9d_0%,#174976_100%)] shadow-[0_16px_24px_rgba(4,45,87,0.28)]">
+                      <MessageSquareText className="h-10 w-10 text-white" />
+                    </div>
+                  </div>
+
+                  <div className="space-y-3">
+                    <div className="rounded-2xl bg-white/10 px-4 py-3 text-sm text-sky-50/90">Remote teamwork</div>
+                    <div className="rounded-2xl bg-white/10 px-4 py-3 text-sm text-sky-50/90">Team collaboration</div>
+                  </div>
                 </div>
               </div>
-            </motion.div>
-
-            <div className="relative mx-auto mt-[4.5rem] flex h-full max-w-[720px] items-center justify-center lg:mt-8">
-              <motion.div
-                animate={{ y: [0, -12, 0], rotate: [-7, -5, -7] }}
-                transition={{ duration: 7.2, repeat: Number.POSITIVE_INFINITY, ease: 'easeInOut' }}
-                className="absolute left-4 top-[5.5rem] z-10 hidden w-44 rounded-[26px] border border-white/60 bg-white/70 p-4 shadow-[0_24px_50px_rgba(15,23,42,0.14)] backdrop-blur dark:border-white/10 dark:bg-white/8 md:block"
-              >
-                <div className="flex items-center gap-3">
-                  <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-emerald-100 text-emerald-600 dark:bg-emerald-400/10 dark:text-emerald-200">
-                    <Video className="h-5 w-5" />
-                  </div>
-                  <div>
-                    <div className="text-sm font-semibold text-slate-900 dark:text-white">Standup live</div>
-                    <div className="text-xs text-slate-500 dark:text-slate-400">5 people in room</div>
-                  </div>
-                </div>
-              </motion.div>
-
-              <motion.div
-                animate={{ y: [0, 10, 0], rotate: [8, 6, 8] }}
-                transition={{ duration: 7.8, repeat: Number.POSITIVE_INFINITY, ease: 'easeInOut' }}
-                className="absolute bottom-10 right-4 z-10 hidden w-48 rounded-[28px] border border-white/60 bg-white/72 p-4 shadow-[0_24px_50px_rgba(15,23,42,0.14)] backdrop-blur dark:border-white/10 dark:bg-white/8 md:block"
-              >
-                <div className="flex items-center justify-between">
-                  <div>
-                    <div className="text-sm font-semibold text-slate-900 dark:text-white">Shared board</div>
-                    <div className="text-xs text-slate-500 dark:text-slate-400">2 comments added</div>
-                  </div>
-                  <div className="flex h-9 w-9 items-center justify-center rounded-2xl bg-sky-100 text-sky-600 dark:bg-sky-400/10 dark:text-sky-200">
-                    <MonitorPlay className="h-4 w-4" />
-                  </div>
-                </div>
-                <div className="mt-4 h-2 rounded-full bg-slate-200 dark:bg-white/10">
-                  <div className="h-full w-[68%] rounded-full bg-gradient-to-r from-sky-400 to-emerald-400" />
-                </div>
-              </motion.div>
-
-              <motion.div
-                initial={{ opacity: 0, scale: 0.96 }}
-                animate={{ opacity: 1, scale: 1 }}
-                transition={{ duration: 0.7, ease: animationEase, delay: 0.15 }}
-                className="relative w-full max-w-[520px]"
-              >
-                <div className="absolute inset-8 rounded-[40px] bg-[#f58a07]/20 blur-3xl dark:bg-[#f58a07]/12" />
-                <div className="relative rounded-[40px] border border-white/60 bg-[linear-gradient(160deg,rgba(255,255,255,0.94),rgba(224,239,255,0.84))] p-5 shadow-[0_35px_90px_rgba(15,23,42,0.18)] backdrop-blur dark:border-white/10 dark:bg-[linear-gradient(160deg,rgba(15,23,42,0.82),rgba(8,15,28,0.92))] sm:p-6">
-                  <div className="rounded-[32px] bg-[linear-gradient(165deg,#0f2036_0%,#17365d_42%,#285f8a_100%)] p-5 text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.1)] sm:p-6">
-                    <div className="flex items-center justify-between">
-                      <div>
-                        <div className="text-sm font-medium text-sky-100/80">Forma HQ</div>
-                        <div className="mt-1 text-[1.65rem] font-semibold tracking-[-0.04em]">Team sync workspace</div>
-                      </div>
-                      <div className="rounded-full border border-white/15 bg-white/10 px-3 py-1 text-xs font-medium text-sky-50">
-                        Active now
-                      </div>
-                    </div>
-
-                    <div className="mt-6 grid gap-4 sm:grid-cols-[1.2fr_0.8fr]">
-                      <div className="rounded-[28px] border border-white/10 bg-white/10 p-4 backdrop-blur">
-                        <div className="flex items-start justify-between gap-4">
-                          <div>
-                            <div className="text-sm text-sky-100/70">Project room</div>
-                            <div className="mt-1 text-lg font-semibold">Office Space rollout</div>
-                          </div>
-                          <div className="rounded-2xl bg-emerald-400/15 px-3 py-1 text-xs font-medium text-emerald-200">
-                            6 online
-                          </div>
-                        </div>
-
-                        <div className="mt-5 space-y-3">
-                          {[
-                            {
-                              initials: 'SR',
-                              name: 'Sarah',
-                              text: 'Landing polish is ready for review.',
-                              tone: 'from-[#ffb15f] to-[#ff8a00]',
-                            },
-                            {
-                              initials: 'AI',
-                              name: 'Forma AI',
-                              text: 'I drafted the meeting recap and next actions.',
-                              tone: 'from-[#4bd5ff] to-[#2c8dff]',
-                            },
-                            {
-                              initials: 'DO',
-                              name: 'Daniel',
-                              text: 'Shipping auth flows after final QA.',
-                              tone: 'from-[#66e1a7] to-[#2fb57a]',
-                            },
-                          ].map((item, index) => (
-                            <motion.div
-                              key={item.name}
-                              initial={{ opacity: 0, x: -12 }}
-                              animate={{ opacity: 1, x: 0 }}
-                              transition={{ duration: 0.45, delay: 0.2 + index * 0.12, ease: animationEase }}
-                              className="flex items-start gap-3 rounded-[22px] bg-slate-950/18 p-3"
-                            >
-                              <div
-                                className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br ${item.tone} text-sm font-semibold text-white shadow-[0_12px_24px_rgba(15,23,42,0.2)]`}
-                              >
-                                {item.initials}
-                              </div>
-                              <div>
-                                <div className="text-sm font-semibold">{item.name}</div>
-                                <div className="mt-1 text-sm leading-6 text-sky-50/78">{item.text}</div>
-                              </div>
-                            </motion.div>
-                          ))}
-                        </div>
-                      </div>
-
-                      <div className="space-y-4">
-                        <div className="rounded-[28px] border border-white/10 bg-white/10 p-4 backdrop-blur">
-                          <div className="flex items-center justify-between">
-                            <div>
-                              <div className="text-sm text-sky-100/70">Meeting room</div>
-                              <div className="mt-1 text-base font-semibold">Creative review</div>
-                            </div>
-                            <Video className="h-5 w-5 text-sky-100/80" />
-                          </div>
-                          <div className="mt-4 flex -space-x-3">
-                            {['AJ', 'ML', 'PK', '+2'].map((participant, index) => (
-                              <div
-                                key={participant}
-                                className={`flex h-11 w-11 items-center justify-center rounded-2xl border-2 border-[#17365d] text-sm font-semibold ${
-                                  index === 0
-                                    ? 'bg-[#ff8a00] text-white'
-                                    : index === 1
-                                      ? 'bg-[#4bd5ff] text-[#0f2036]'
-                                      : index === 2
-                                        ? 'bg-[#66e1a7] text-[#0f2036]'
-                                        : 'bg-white/12 text-sky-50'
-                                }`}
-                              >
-                                {participant}
-                              </div>
-                            ))}
-                          </div>
-                        </div>
-
-                        <div className="rounded-[28px] border border-white/10 bg-white/10 p-4 backdrop-blur">
-                          <div className="flex items-center justify-between">
-                            <div>
-                              <div className="text-sm text-sky-100/70">Workspace score</div>
-                              <div className="mt-1 text-[1.8rem] font-semibold tracking-[-0.04em]">87%</div>
-                            </div>
-                            <div className="rounded-full bg-white/10 px-3 py-1 text-xs text-sky-50">Focused</div>
-                          </div>
-                          <div className="mt-4 space-y-3">
-                            <div>
-                              <div className="mb-2 flex items-center justify-between text-xs text-sky-100/70">
-                                <span>Project alignment</span>
-                                <span>92%</span>
-                              </div>
-                              <div className="h-2 rounded-full bg-white/10">
-                                <div className="h-full w-[92%] rounded-full bg-gradient-to-r from-[#4bd5ff] to-[#6be7b4]" />
-                              </div>
-                            </div>
-                            <div>
-                              <div className="mb-2 flex items-center justify-between text-xs text-sky-100/70">
-                                <span>Message response time</span>
-                                <span>8 min</span>
-                              </div>
-                              <div className="h-2 rounded-full bg-white/10">
-                                <div className="h-full w-[74%] rounded-full bg-gradient-to-r from-[#ffb15f] to-[#ff8a00]" />
-                              </div>
-                            </div>
-                          </div>
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-
-                  <div className="mt-5 grid gap-4 sm:grid-cols-[1fr_auto]">
-                    <div className="rounded-[28px] border border-white/70 bg-white/72 p-4 text-slate-900 backdrop-blur dark:border-white/10 dark:bg-slate-950/45 dark:text-white">
-                      <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.18em] text-slate-400 dark:text-slate-500">
-                        <Sparkles className="h-3.5 w-3.5 text-[#f58a07]" />
-                        Productivity signal
-                      </div>
-                      <AnimatePresence mode="wait">
-                        <motion.div
-                          key={testimonialIndex}
-                          initial={{ opacity: 0, y: 8 }}
-                          animate={{ opacity: 1, y: 0 }}
-                          exit={{ opacity: 0, y: -8 }}
-                          transition={{ duration: 0.32 }}
-                          className="mt-3"
-                        >
-                          <p className="text-[15px] leading-7 text-slate-700 dark:text-slate-200">
-                            "{testimonials[testimonialIndex].quote}"
-                          </p>
-                          <div className="mt-3 text-sm font-semibold">{testimonials[testimonialIndex].author}</div>
-                          <div className="text-sm text-slate-500 dark:text-slate-400">{testimonials[testimonialIndex].role}</div>
-                        </motion.div>
-                      </AnimatePresence>
-                    </div>
-
-                    <div className="grid grid-cols-2 gap-3 sm:grid-cols-1">
-                      {[
-                        { label: 'Encrypted', value: '256-bit' },
-                        { label: 'Teams onboarded', value: '2,400+' },
-                      ].map((metric) => (
-                        <div
-                          key={metric.label}
-                          className="rounded-[24px] border border-white/70 bg-white/72 px-4 py-4 text-slate-900 shadow-sm backdrop-blur dark:border-white/10 dark:bg-slate-950/45 dark:text-white"
-                        >
-                          <div className="text-xs uppercase tracking-[0.18em] text-slate-400 dark:text-slate-500">{metric.label}</div>
-                          <div className="mt-2 text-xl font-semibold tracking-[-0.03em]">{metric.value}</div>
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-                </div>
-              </motion.div>
             </div>
-          </div>
-        </motion.section>
-      </div>
+          </motion.div>
+        </div>
+      </motion.section>
     </div>
   );
 }
