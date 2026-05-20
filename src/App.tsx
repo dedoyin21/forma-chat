@@ -1,5 +1,4 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Moon, Sun } from 'lucide-react';
 import HeroLanding from './pages/Home';
 import ChatPage from './pages/ChatPage';
 import SignInPage from './pages/SignInPage';
@@ -112,12 +111,6 @@ function App() {
 		return null;
 	};
 
-	const handleLogout = () => {
-		setUser(null);
-		localStorage.removeItem('formaUser');
-		navigateTo('/');
-	};
-
 	const protectedRoute = useMemo(() => {
 		if (route !== '/chat') {
 			return route;
@@ -133,8 +126,10 @@ function App() {
 	if (protectedRoute === '/signin') {
 		return (
 			<SignInPage
+				darkMode={darkMode}
 				onNavigateHome={() => navigateTo('/')}
 				onNavigateSignUp={() => navigateTo('/signup')}
+				onToggleDarkMode={() => setDarkMode((prev) => !prev)}
 				onSubmit={handleSignInSubmit}
 			/>
 		);
@@ -143,8 +138,10 @@ function App() {
 	if (protectedRoute === '/signup') {
 		return (
 			<SignUpPage
+				darkMode={darkMode}
 				onNavigateHome={() => navigateTo('/')}
 				onNavigateSignIn={() => navigateTo('/signin')}
+				onToggleDarkMode={() => setDarkMode((prev) => !prev)}
 				onSubmit={handleSignUpSubmit}
 			/>
 		);
@@ -165,40 +162,7 @@ function App() {
 		return null;
 	}
 
-	return (
-		<div className="h-screen flex flex-col bg-slate-100 dark:bg-slate-950">
-			<div className="border-b border-slate-200 dark:border-slate-800 bg-white/70 dark:bg-slate-900/80 backdrop-blur px-6 py-3 flex items-center justify-between">
-				<button
-					onClick={() => navigateTo('/')}
-					className="text-sm font-semibold text-slate-700 dark:text-slate-200"
-				>
-					Forma Chat
-				</button>
-				<div className="flex items-center gap-3">
-					<button
-						onClick={() => setDarkMode((prev) => !prev)}
-						className="p-2 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg transition-colors"
-						title={darkMode ? 'Light mode' : 'Dark mode'}
-					>
-						{darkMode ? (
-							<Sun className="w-5 h-5 text-slate-600 dark:text-slate-400" />
-						) : (
-							<Moon className="w-5 h-5 text-slate-600 dark:text-slate-400" />
-						)}
-					</button>
-					<button
-						onClick={handleLogout}
-						className="px-4 py-2 text-sm font-medium text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg transition-colors"
-					>
-						Logout
-					</button>
-				</div>
-			</div>
-			<div className="flex-1 overflow-hidden">
-				<ChatPage darkMode={darkMode} user={user} />
-			</div>
-		</div>
-	);
+	return <ChatPage darkMode={darkMode} user={user} />;
 }
 
 export default App;

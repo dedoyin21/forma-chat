@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import ChatLayout from '../components/chat/ChatLayout';
-import { webSocketService } from '../services/webSocketService';
 import { listUsersFromSheetDb } from '../services/auth';
+import { webSocketService } from '../services/webSocketService';
 import type { AuthUser, Conversation, Message } from '../types/chat';
 
 interface ChatPageProps {
@@ -9,29 +9,155 @@ interface ChatPageProps {
   user: AuthUser;
 }
 
+const DEMO_USERS: AuthUser[] = [
+  { id: 'alex-johnson', name: 'Alex Johnson', email: 'alex@luma.co' },
+  { id: 'maya-lee', name: 'Maya Lee', email: 'maya@luma.co' },
+  { id: 'pedro-kim', name: 'Pedro Kim', email: 'pedro@luma.co' },
+  { id: 'rita-osei', name: 'Rita Osei', email: 'rita@luma.co' },
+  { id: 'tom-walsh', name: 'Tom Walsh', email: 'tom@luma.co' },
+];
+
+const DEMO_GROUPS: Conversation[] = [
+  {
+    id: 'group:general',
+    name: 'general',
+    avatar: '#',
+    type: 'group',
+    lastMessage: 'Kickoff notes are live for the week.',
+    timestamp: '9:02 AM',
+    unread: 3,
+    online: true,
+  },
+  {
+    id: 'group:design-review',
+    name: 'design-review',
+    avatar: '#',
+    type: 'group',
+    lastMessage: 'Uploading the new Figma components for review.',
+    timestamp: '9:14 AM',
+    unread: 0,
+    online: true,
+  },
+  {
+    id: 'group:engineering',
+    name: 'engineering',
+    avatar: '#',
+    type: 'group',
+    lastMessage: 'Build pipeline is green again.',
+    timestamp: '8:41 AM',
+    unread: 11,
+    online: true,
+  },
+];
+
+const ONLINE_USERS = new Set(['Alex Johnson', 'Maya Lee', 'Tom Walsh']);
+const DIRECT_UNREAD: Record<string, number> = {
+  'Tom Walsh': 2,
+};
+
 const getTimestamp = () =>
   new Date().toLocaleTimeString([], {
     hour: '2-digit',
     minute: '2-digit',
   });
 
-const getRelativeTimestamp = () => 'just now';
-
 const createDirectRoomId = (firstUserId: string, secondUserId: string): string => {
   const [a, b] = [firstUserId, secondUserId].sort((left, right) => left.localeCompare(right));
   return `dm:${a}:${b}`;
 };
 
-const createAvatar = (name: string) => {
-  const first = name.trim().charAt(0).toUpperCase();
-  return first || '👤';
+const getInitials = (name: string) =>
+  name
+    .trim()
+    .split(/\s+/)
+    .slice(0, 2)
+    .map((part) => part.charAt(0).toUpperCase())
+    .join('') || 'U';
+
+const createMessage = (
+  id: string,
+  senderId: string,
+  senderName: string,
+  content: string,
+  timestamp: string,
+  isMine = false,
+): Message => ({
+  id,
+  senderId,
+  senderName,
+  senderAvatar: getInitials(senderName),
+  content,
+  timestamp,
+  isMine,
+});
+
+const createDemoMessages = (user: AuthUser): Record<string, Message[]> => ({
+  'group:design-review': [
+    createMessage(
+      'msg-design-1',
+      'alex-johnson',
+      'Alex Johnson',
+      'Morning everyone! Uploading the new Figma components for review - let me know what you think before standup.',
+      '9:14 AM',
+    ),
+    createMessage(
+      'msg-design-2',
+      'maya-lee',
+      'Maya Lee',
+      'Looks clean! The new button variants are reading much better on the darker surfaces.',
+      '9:31 AM',
+    ),
+    createMessage(
+      'msg-design-3',
+      user.id,
+      user.name,
+      'I am sharing notes in the call thread next. We should lock spacing before handoff.',
+      '9:36 AM',
+      true,
+    ),
+  ],
+  'group:general': [
+    createMessage(
+      'msg-general-1',
+      'tom-walsh',
+      'Tom Walsh',
+      'Weekly planning deck is ready. Add blockers before 10 AM.',
+      '8:57 AM',
+    ),
+  ],
+  'group:engineering': [
+    createMessage(
+      'msg-eng-1',
+      'alex-johnson',
+      'Alex Johnson',
+      'CI is passing again after the token refresh fix.',
+      '8:41 AM',
+    ),
+  ],
+});
+
+const mergeUsers = (remoteUsers: AuthUser[], currentUser: AuthUser) => {
+  const merged = new Map<string, AuthUser>();
+
+  [...DEMO_USERS, ...remoteUsers].forEach((candidate) => {
+    if (candidate.id === currentUser.id || candidate.email === currentUser.email) {
+      return;
+    }
+
+    merged.set(candidate.email.toLowerCase(), candidate);
+  });
+
+  return Array.from(merged.values());
 };
 
 export default function ChatPage({ darkMode: _darkMode, user }: ChatPageProps) {
-  const [users, setUsers] = useState<AuthUser[]>([]);
-  const [groupConversations, setGroupConversations] = useState<Conversation[]>([]);
-  const [selectedConversation, setSelectedConversation] = useState('');
-  const [messagesByRoom, setMessagesByRoom] = useState<Record<string, Message[]>>({});
+  void _darkMode;
+  const [users, setUsers] = useState<AuthUser[]>(() => mergeUsers([], user));
+  const [groupConversations, setGroupConversations] = useState<Conversation[]>(DEMO_GROUPS);
+  const [selectedConversation, setSelectedConversation] = useState('group:design-review');
+  const [messagesByRoom, setMessagesByRoom] = useState<Record<string, Message[]>>(() =>
+    createDemoMessages(user),
+  );
   const joinedRoomsRef = useRef<Set<string>>(new Set());
 
   useEffect(() => {
@@ -39,26 +165,27 @@ export default function ChatPage({ darkMode: _darkMode, user }: ChatPageProps) {
 
     const loadUsers = async () => {
       try {
-        const users = await listUsersFromSheetDb();
+        const fetchedUsers = await listUsersFromSheetDb();
         if (!active) {
           return;
         }
 
-        setUsers(users.filter((candidate) => candidate.id !== user.id && candidate.email !== user.email));
+        setUsers(mergeUsers(fetchedUsers, user));
       } catch {
         if (!active) {
           return;
         }
 
-        setUsers([]);
+        setUsers(mergeUsers([], user));
       }
     };
 
     void loadUsers();
+
     return () => {
       active = false;
     };
-  }, [user.email, user.id]);
+  }, [user]);
 
   const directConversations = useMemo(
     () =>
@@ -70,33 +197,21 @@ export default function ChatPage({ darkMode: _darkMode, user }: ChatPageProps) {
         return {
           id: roomId,
           name: candidate.name,
-          avatar: createAvatar(candidate.name),
+          avatar: getInitials(candidate.name),
           type: 'direct' as const,
           lastMessage: lastMessage?.content || `Say hi to ${candidate.name}`,
-          timestamp: lastMessage?.timestamp || getRelativeTimestamp(),
-          unread: 0,
-          online: true,
+          timestamp: lastMessage?.timestamp || 'just now',
+          unread: DIRECT_UNREAD[candidate.name] ?? 0,
+          online: ONLINE_USERS.has(candidate.name),
         };
       }),
     [messagesByRoom, user.id, users],
   );
 
   const conversations = useMemo(
-    () => [...directConversations, ...groupConversations],
+    () => [...groupConversations, ...directConversations],
     [directConversations, groupConversations],
   );
-
-  useEffect(() => {
-    if (conversations.length === 0) {
-      setSelectedConversation('');
-      return;
-    }
-
-    const stillExists = conversations.some((conversation) => conversation.id === selectedConversation);
-    if (!stillExists) {
-      setSelectedConversation(conversations[0].id);
-    }
-  }, [conversations, selectedConversation]);
 
   useEffect(() => {
     if (!webSocketService.isConnected()) {
@@ -108,11 +223,12 @@ export default function ChatPage({ darkMode: _darkMode, user }: ChatPageProps) {
         id: incoming.id,
         senderId: incoming.senderId,
         senderName: incoming.senderName ?? 'Unknown',
-        senderAvatar: incoming.senderAvatar ?? '👤',
+        senderAvatar: incoming.senderAvatar ?? 'U',
         content: incoming.content ?? incoming.message ?? '',
         timestamp: incoming.timestamp ?? incoming.createdAt ?? getTimestamp(),
         isMine: incoming.senderId === user.id,
       };
+
       setMessagesByRoom((prev) => ({
         ...prev,
         [incoming.conversationId]: [...(prev[incoming.conversationId] || []), message],
@@ -135,22 +251,23 @@ export default function ChatPage({ darkMode: _darkMode, user }: ChatPageProps) {
       webSocketService.joinConversation(roomId);
       joinedRoomsRef.current.add(roomId);
 
-      // Restore persisted message history for this room
       const history = webSocketService.getHistory(roomId);
-      if (history.length > 0) {
-        setMessagesByRoom((prev) => ({
-          ...prev,
-          [roomId]: history.map((msg) => ({
-            id: msg.id,
-            senderId: msg.senderId,
-            senderName: msg.senderName ?? 'Unknown',
-            senderAvatar: msg.senderAvatar ?? '👤',
-            content: msg.content ?? msg.message ?? '',
-            timestamp: msg.timestamp ?? msg.createdAt ?? getTimestamp(),
-            isMine: msg.senderId === user.id,
-          })),
-        }));
+      if (history.length === 0) {
+        return;
       }
+
+      setMessagesByRoom((prev) => ({
+        ...prev,
+        [roomId]: history.map((message) => ({
+          id: message.id,
+          senderId: message.senderId,
+          senderName: message.senderName ?? 'Unknown',
+          senderAvatar: message.senderAvatar ?? 'U',
+          content: message.content ?? message.message ?? '',
+          timestamp: message.timestamp ?? message.createdAt ?? getTimestamp(),
+          isMine: message.senderId === user.id,
+        })),
+      }));
     });
 
     Array.from(joinedRoomsRef.current).forEach((roomId) => {
@@ -164,11 +281,13 @@ export default function ChatPage({ darkMode: _darkMode, user }: ChatPageProps) {
   }, [conversations, user.id]);
 
   useEffect(() => {
+    const joinedRooms = joinedRoomsRef.current;
+
     return () => {
-      Array.from(joinedRoomsRef.current).forEach((roomId) => {
+      Array.from(joinedRooms).forEach((roomId) => {
         webSocketService.leaveConversation(roomId);
       });
-      joinedRoomsRef.current.clear();
+      joinedRooms.clear();
     };
   }, []);
 
@@ -183,7 +302,7 @@ export default function ChatPage({ darkMode: _darkMode, user }: ChatPageProps) {
       type: 'TEXT',
       senderId: user.id,
       senderName: user.name,
-      senderAvatar: '🙋',
+      senderAvatar: getInitials(user.name),
     });
   };
 
@@ -200,17 +319,30 @@ export default function ChatPage({ darkMode: _darkMode, user }: ChatPageProps) {
     const roomId = `group:${crypto.randomUUID()}`;
     const newGroup: Conversation = {
       id: roomId,
-      name: groupName.trim(),
-      avatar: '👥',
+      name: groupName.trim().toLowerCase().replace(/\s+/g, '-'),
+      avatar: '#',
       type: 'group',
       lastMessage: 'Group created',
-      timestamp: getRelativeTimestamp(),
+      timestamp: 'just now',
       unread: 0,
       online: true,
     };
 
     setGroupConversations((prev) => [newGroup, ...prev]);
     setSelectedConversation(roomId);
+    setMessagesByRoom((prev) => ({
+      ...prev,
+      [roomId]: [
+        createMessage(
+          `welcome-${roomId}`,
+          user.id,
+          user.name,
+          `Welcome to #${newGroup.name}.`,
+          getTimestamp(),
+          true,
+        ),
+      ],
+    }));
   };
 
   const messages = useMemo(

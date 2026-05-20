@@ -30,6 +30,7 @@ export default function ConversationList({
   searchQuery,
   onSearchChange,
 }: ConversationListProps) {
+  void onSearchChange;
   const filteredConversations = conversations.filter((conv) =>
     conv.name.toLowerCase().includes(searchQuery.toLowerCase()),
   );

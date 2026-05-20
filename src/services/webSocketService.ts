@@ -1,6 +1,3 @@
-// API integration removed - will be implemented with real API later
-// WebSocket/polling removed - design phase only
-
 export interface MessagePayload {
   conversationId: string;
   message: string;
@@ -34,10 +31,21 @@ export interface TypingPayload {
   isTyping: boolean;
 }
 
+type EventHandler<T = unknown> = (data: T) => void;
+
+const createTimestamp = () =>
+  new Date().toLocaleTimeString([], {
+    hour: '2-digit',
+    minute: '2-digit',
+  });
+
 export class WebSocketService {
   private messageCallbacks: ((message: IncomingMessage) => void)[] = [];
   private typingCallbacks: ((data: TypingPayload) => void)[] = [];
   private connected = false;
+  private joinedRooms = new Set<string>();
+  private roomHistory = new Map<string, IncomingMessage[]>();
+  private eventHandlers = new Map<string, Set<EventHandler>>();
 
   connect(): void {
     this.connected = true;
@@ -45,42 +53,81 @@ export class WebSocketService {
 
   disconnect(): void {
     this.connected = false;
+    this.joinedRooms.clear();
   }
 
   isConnected(): boolean {
     return this.connected;
   }
 
-  joinConversation(_conversationId: string): void {
-    // Placeholder
+  joinConversation(conversationId: string): void {
+    this.joinedRooms.add(conversationId);
   }
 
-  leaveConversation(_conversationId: string): void {
-    // Placeholder
+  leaveConversation(conversationId: string): void {
+    this.joinedRooms.delete(conversationId);
   }
 
-  getHistory(_conversationId: string): IncomingMessage[] {
-    return [];
+  getHistory(conversationId: string): IncomingMessage[] {
+    return this.roomHistory.get(conversationId) ?? [];
   }
 
-  sendMessage(_payload: MessagePayload): void {
-    // Placeholder
+  sendMessage(payload: MessagePayload): void {
+    const incoming: IncomingMessage = {
+      id: crypto.randomUUID(),
+      conversationId: payload.conversationId,
+      senderId: payload.senderId ?? 'unknown-user',
+      senderName: payload.senderName ?? 'Unknown',
+      senderAvatar: payload.senderAvatar ?? 'U',
+      content: payload.message,
+      message: payload.message,
+      timestamp: createTimestamp(),
+      createdAt: createTimestamp(),
+      attachments: payload.attachments,
+      images: payload.images,
+      read: true,
+    };
+
+    const history = this.roomHistory.get(payload.conversationId) ?? [];
+    this.roomHistory.set(payload.conversationId, [...history, incoming]);
+    this.messageCallbacks.forEach((callback) => callback(incoming));
   }
 
-  sendTyping(_conversationId: string, _isTyping: boolean): void {
-    // Placeholder
+  sendTyping(conversationId: string, isTyping: boolean): void {
+    const payload: TypingPayload = {
+      conversationId,
+      userId: 'local-user',
+      isTyping,
+    };
+
+    this.typingCallbacks.forEach((callback) => callback(payload));
   }
 
-  on<T = unknown>(_event: string, _handler: (data: T) => void): void {
-    // Placeholder
+  on<T = unknown>(event: string, handler: (data: T) => void): void {
+    const handlers = this.eventHandlers.get(event) ?? new Set<EventHandler>();
+    handlers.add(handler as EventHandler);
+    this.eventHandlers.set(event, handlers);
   }
 
-  off<T = unknown>(_event: string, _handler: (data: T) => void): void {
-    // Placeholder
+  off<T = unknown>(event: string, handler: (data: T) => void): void {
+    const handlers = this.eventHandlers.get(event);
+    if (!handlers) {
+      return;
+    }
+
+    handlers.delete(handler as EventHandler);
+    if (handlers.size === 0) {
+      this.eventHandlers.delete(event);
+    }
   }
 
-  emit(_event: string, _data: unknown): void {
-    // Placeholder
+  emit(event: string, data: unknown): void {
+    const handlers = this.eventHandlers.get(event);
+    if (!handlers) {
+      return;
+    }
+
+    handlers.forEach((handler) => handler(data));
   }
 
   onMessage(callback: (message: IncomingMessage) => void): () => void {
