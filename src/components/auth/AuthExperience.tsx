@@ -1,5 +1,5 @@
 import { AnimatePresence, motion } from 'framer-motion';
-import { Eye, EyeOff, Globe, LockKeyhole, Mail, MessageSquareText, User2 } from 'lucide-react';
+import { Eye, EyeOff, Globe, LockKeyhole, Mail, MessageSquareText, User2, ArrowRight } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import type { FormEvent, ReactNode } from 'react';
 
@@ -237,28 +237,45 @@ export default function AuthExperience({
 
   return (
     <div className={`min-h-screen ${darkMode ? 'bg-[#111111] text-white' : 'bg-white text-zinc-900'} px-5 py-5 sm:px-6 sm:py-6`}>
-      <div className="mx-auto flex min-h-[calc(100vh-2.5rem)] w-full max-w-[1180px] flex-col">
-        <div className="flex items-start justify-end">
+      <div className="mx-auto flex min-h-[calc(100vh-2.5rem)] w-full max-w-295 flex-col">
+        <div className="flex items-center justify-between">
+          <button
+            type="button"
+            onClick={onNavigateHome}
+            aria-label="Forma home"
+            className="inline-flex items-center gap-2"
+          >
+            <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#FB8E0B] text-white">
+              <MessageSquareText className="h-4 w-4" />
+            </span>
+            <span className="text-base font-semibold tracking-[-0.04em]">
+              <span className="text-[#f58a07]">F</span>
+              <span className={darkMode ? 'text-white' : 'text-zinc-900'}>orma</span>
+            </span>
+          </button>
+          
           {mode === 'signin' ? (
-            <div className="text-right">
-              <p className={`text-[13px] ${darkMode ? 'text-zinc-400' : 'text-zinc-500'}`}>New to Forma?</p>
+            <div className="flex items-center gap-1 text-[13px]">
+              <span className={darkMode ? 'text-zinc-400' : 'text-zinc-500'}>New to Forma?</span>
               <button
                 type="button"
                 onClick={onNavigateSignUp}
-                className="mt-1 text-[13px] font-semibold text-[#0f62a8]"
+                className="font-semibold text-[#0f62a8] hover:underline inline-flex items-center gap-1"
               >
                 Create an account
+                <ArrowRight className="h-3 w-3" />
               </button>
             </div>
           ) : (
-            <div className="text-right">
-              <p className={`text-[13px] ${darkMode ? 'text-zinc-400' : 'text-zinc-500'}`}>Already have an account?</p>
+            <div className="flex items-center gap-1 text-[13px]">
+              <span className={darkMode ? 'text-zinc-400' : 'text-zinc-500'}>Already have an account?</span>
               <button
                 type="button"
                 onClick={onNavigateSignIn}
-                className="mt-1 text-[13px] font-semibold text-[#0f62a8]"
+                className="font-semibold text-[#0f62a8] hover:underline inline-flex items-center gap-1"
               >
                 Sign in
+                <ArrowRight className="h-3 w-3" />
               </button>
             </div>
           )}
@@ -268,23 +285,8 @@ export default function AuthExperience({
           initial={{ opacity: 0, y: 16 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.3 }}
-          className="mx-auto flex w-full max-w-[520px] flex-1 flex-col items-center justify-center"
+          className="mx-auto flex w-full max-w-130 flex-1 flex-col items-center justify-center pt-8"
         >
-          <button
-            type="button"
-            onClick={onNavigateHome}
-            aria-label="Forma home"
-            className="mb-6 inline-flex items-center gap-3"
-          >
-            <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#FB8E0B] text-white">
-              <MessageSquareText className="h-5 w-5" />
-            </span>
-            <span className="text-[1.9rem] font-semibold tracking-[-0.04em]">
-              <span className="text-[#f58a07]">F</span>
-              <span className={darkMode ? 'text-white' : 'text-zinc-900'}>orma</span>
-            </span>
-          </button>
-
           <h1 className="text-center text-[2.25rem] font-semibold leading-[1.05] tracking-[-0.05em] sm:text-[3.35rem]">
             {heading}
           </h1>
@@ -319,7 +321,7 @@ export default function AuthExperience({
               <AuthField
                 id="auth-email"
                 type="email"
-                placeholder="name@work-email.com"
+                placeholder="Email"
                 icon={<Mail className="h-5 w-5" />}
                 value={email}
                 error={errors.email}
@@ -384,13 +386,20 @@ export default function AuthExperience({
             <button
               type="submit"
               disabled={isSubmitting}
-              className="mt-4 h-13 w-full rounded-2xl bg-[#FB8E0B] text-[15px] font-semibold text-white transition hover:bg-[#e47e06] disabled:cursor-not-allowed disabled:opacity-75"
+              className="mt-4 h-13 w-full rounded-2xl bg-[#FB8E0B] text-[15px] font-semibold text-white transition hover:bg-[#e47e06] disabled:cursor-not-allowed disabled:opacity-75 inline-flex items-center justify-center gap-2"
             >
-              {isSubmitting
-                ? 'Please wait...'
-                : mode === 'signin'
-                  ? 'Sign In With Email'
-                  : 'Create Account'}
+              {isSubmitting ? (
+                <>
+                  <span>Please wait...</span>
+                </>
+              ) : (
+                <>
+                  <span>
+                    {mode === 'signin' ? 'Sign In' : 'Create Account'}
+                  </span>
+                  <ArrowRight className="h-4 w-4" />
+                </>
+              )}
             </button>
           </form>
 
