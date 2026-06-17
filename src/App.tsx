@@ -162,7 +162,13 @@ function App() {
 		return null;
 	}
 
-	return <ChatPage darkMode={darkMode} user={user} />;
+	return (
+		<ChatPage
+			darkMode={darkMode}
+			onToggleDarkMode={() => setDarkMode((prev) => !prev)}
+			user={user}
+		/>
+	);
 }
 
 export default App;

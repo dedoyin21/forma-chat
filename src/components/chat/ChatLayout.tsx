@@ -1,16 +1,24 @@
+import type { ReactNode } from 'react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
+  Bell,
   CalendarDays,
-  ChevronDown,
+  ChevronRight,
+  Circle,
   FileText,
   Hash,
   Home,
   Image as ImageIcon,
+  LayoutGrid,
+  Menu,
+  MessageSquarePlus,
   MessageSquareText,
   Mic,
   MicOff,
   MonitorUp,
+  Moon,
   Paperclip,
+  Phone,
   PhoneOff,
   Plus,
   Radio,
@@ -18,6 +26,8 @@ import {
   Send,
   Settings,
   Smile,
+  SunMedium,
+  Users2,
   Video,
   X,
 } from 'lucide-react';
@@ -25,11 +35,13 @@ import type { WebSocketService } from '../../services/webSocketService';
 import type { AuthUser, Conversation, Message } from '../../types/chat';
 
 interface ChatLayoutProps {
+  darkMode: boolean;
   conversations: Conversation[];
   messages: Message[];
   selectedConversation: string;
   onSelectConversation: (id: string) => void;
   onSendMessage: (message: string) => void;
+  onToggleDarkMode: () => void;
   users: AuthUser[];
   onStartDirectChat: (userId: string) => void;
   onCreateGroup: (groupName: string, memberIds: string[]) => void;
@@ -39,47 +51,31 @@ interface ChatLayoutProps {
 
 interface PresencePerson {
   name: string;
-  status: string;
-  initials: string;
-  tone: string;
-  dot: string;
+  role: string;
+  status: 'available' | 'focus' | 'away';
 }
 
 const sidebarActions = [
-  { icon: Home, active: false, label: 'Home' },
-  { icon: MessageSquareText, active: true, label: 'Messages' },
-  { icon: Video, active: false, label: 'Calls' },
-  { icon: CalendarDays, active: false, label: 'Calendar' },
-  { icon: FileText, active: false, label: 'Files' },
-  { icon: Radio, active: false, label: 'Activity' },
-  { icon: Settings, active: false, label: 'Settings' },
+  { icon: Home, label: 'Home' },
+  { icon: MessageSquareText, label: 'Messages', active: true },
+  { icon: LayoutGrid, label: 'Projects' },
+  { icon: Video, label: 'Calls' },
+  { icon: CalendarDays, label: 'Calendar' },
+  { icon: Radio, label: 'Activity' },
+  { icon: Settings, label: 'Settings' },
 ];
 
 const workspaceMembers: PresencePerson[] = [
-  { name: 'Sarah R.', status: 'active', initials: 'SR', tone: 'bg-[#fff0dd] text-[#f47a00]', dot: 'bg-[#10c88d]' },
-  { name: 'Maya Lee', status: 'in call', initials: 'ML', tone: 'bg-[#d5f6df] text-[#2f8f58]', dot: 'bg-[#ff850c]' },
-  { name: 'Alex J.', status: 'active', initials: 'AJ', tone: 'bg-[#d9e8ff] text-[#3462cc]', dot: 'bg-[#10c88d]' },
-  { name: 'Pedro K.', status: 'busy', initials: 'PK', tone: 'bg-[#fff3b7] text-[#c98c11]', dot: 'bg-[#ffb117]' },
-  { name: 'Rita O.', status: 'away', initials: 'RO', tone: 'bg-[#2c2c2d] text-[#bcb7b0]', dot: 'bg-[#b8b3ad]' },
+  { name: 'Maya Lee', role: 'Design lead', status: 'available' },
+  { name: 'Alex Johnson', role: 'Engineering', status: 'focus' },
+  { name: 'Pedro Kim', role: 'Product', status: 'available' },
+  { name: 'Rita Osei', role: 'Client success', status: 'away' },
 ];
 
 const pinnedFiles = [
-  { label: 'FIG', title: 'Design-System-v3', meta: 'Today', tone: 'bg-[#fff0df] text-[#f47a00]' },
-  { label: 'PDF', title: 'Brand Guide 2025', meta: 'Apr 24', tone: 'bg-[#dce9ff] text-[#3254cc]' },
-  { label: 'DOC', title: 'Q2 Review Notes', meta: 'Apr 21', tone: 'bg-[#d4f4dd] text-[#2f965a]' },
-];
-
-const callChat = [
-  { initials: 'ML', tone: 'bg-[#0b6a49] text-[#84efbc]', name: 'Maya', text: 'Can you share the Figma link?' },
-  { initials: 'SR', tone: 'bg-[#5c3511] text-[#ffca8b]', name: 'You', text: 'Sharing now - check #design-review' },
-  { initials: 'AJ', tone: 'bg-[#213863] text-[#8db6ff]', name: 'Alex', text: 'I can see it' },
-];
-
-const callParticipants = [
-  { name: 'Sarah R.', initials: 'SR', tone: 'bg-[#5c3511] text-[#ffca8b]', muted: false },
-  { name: 'Maya Lee', initials: 'ML', tone: 'bg-[#0b6a49] text-[#84efbc]', muted: false },
-  { name: 'Alex J.', initials: 'AJ', tone: 'bg-[#213863] text-[#8db6ff]', muted: true },
-  { name: 'Pedro K.', initials: 'PK', tone: 'bg-[#58400e] text-[#f1c748]', muted: false },
+  { title: 'Sprint-plan-v4.fig', type: 'FIG', updated: '5 min ago' },
+  { title: 'Q2 stakeholder notes', type: 'DOC', updated: 'Today' },
+  { title: 'Launch checklist.pdf', type: 'PDF', updated: 'Yesterday' },
 ];
 
 const getInitials = (name: string) =>
@@ -90,41 +86,52 @@ const getInitials = (name: string) =>
     .map((part) => part.charAt(0).toUpperCase())
     .join('') || 'U';
 
-const getAvatarTone = (initials: string) => {
-  const tones: Record<string, string> = {
-    SR: 'bg-[#ff7f07] text-white',
-    AJ: 'bg-[#cfe0ff] text-[#335fd0]',
-    ML: 'bg-[#c9f4d4] text-[#2a9b62]',
-    PK: 'bg-[#f08cf8] text-white',
-    RO: 'bg-[#8189a0] text-white',
-    TW: 'bg-[#202c4b] text-[#89aaf7]',
-  };
+const getAvatarClass = (seed: string) => {
+  const palettes = [
+    'bg-[linear-gradient(135deg,#1d4ed8,#60a5fa)] text-white',
+    'bg-[linear-gradient(135deg,#7c3aed,#c084fc)] text-white',
+    'bg-[linear-gradient(135deg,#059669,#34d399)] text-white',
+    'bg-[linear-gradient(135deg,#ea580c,#fb923c)] text-white',
+    'bg-[linear-gradient(135deg,#0f172a,#475569)] text-white',
+  ];
 
-  return tones[initials] ?? 'bg-[#f7efe1] text-[#f47a00]';
+  const total = seed.split('').reduce((sum, char) => sum + char.charCodeAt(0), 0);
+  return palettes[total % palettes.length];
 };
 
-const getStatusTextColor = (status: string) => {
-  if (status === 'active') {
-    return 'text-[#10c88d]';
+const getPresenceTone = (status: PresencePerson['status']) => {
+  if (status === 'available') {
+    return 'bg-emerald-500';
   }
 
-  if (status === 'in call') {
-    return 'text-[#ff850c]';
+  if (status === 'focus') {
+    return 'bg-amber-400';
   }
 
-  if (status === 'busy') {
-    return 'text-[#ffb117]';
-  }
-
-  return 'text-[#b8b3ad]';
+  return 'bg-slate-400';
 };
+
+const getTimestampLabel = () =>
+  new Date().toLocaleDateString([], {
+    weekday: 'long',
+    month: 'short',
+    day: 'numeric',
+  });
+
+const actionButtonClass =
+  'flex h-11 w-11 items-center justify-center rounded-2xl border border-[var(--border-soft)] bg-[var(--panel-muted)] text-[var(--text-secondary)] transition duration-200 hover:-translate-y-0.5 hover:border-[var(--border-strong)] hover:bg-[var(--panel-strong)] hover:text-[var(--text-primary)]';
+
+const statusPillClass =
+  'inline-flex items-center gap-2 rounded-full border border-[var(--border-soft)] bg-[var(--panel-muted)] px-3 py-1 text-xs font-semibold text-[var(--text-secondary)]';
 
 export default function ChatLayout({
+  darkMode,
   conversations,
   messages,
   selectedConversation,
   onSelectConversation,
   onSendMessage,
+  onToggleDarkMode,
   users,
   onStartDirectChat,
   onCreateGroup,
@@ -132,6 +139,8 @@ export default function ChatLayout({
   user,
 }: ChatLayoutProps) {
   const [searchQuery, setSearchQuery] = useState('');
+  const [showMobileSidebar, setShowMobileSidebar] = useState(false);
+  const [showDetailsPanel, setShowDetailsPanel] = useState(false);
   const [showNewChatModal, setShowNewChatModal] = useState(false);
   const [showNewGroupModal, setShowNewGroupModal] = useState(false);
   const [groupName, setGroupName] = useState('');
@@ -150,9 +159,12 @@ export default function ChatLayout({
   const localStreamRef = useRef<MediaStream | null>(null);
   const cameraStreamRef = useRef<MediaStream | null>(null);
 
-  const selectedConv = conversations.find((conversation) => conversation.id === selectedConversation);
+  const selectedConv = useMemo(
+    () => conversations.find((conversation) => conversation.id === selectedConversation),
+    [conversations, selectedConversation],
+  );
 
-  const groupedConversations = useMemo(
+  const filteredConversations = useMemo(
     () => ({
       channels: conversations.filter(
         (conversation) =>
@@ -168,9 +180,47 @@ export default function ChatLayout({
     [conversations, searchQuery],
   );
 
-  const matchingUsers = users.filter((candidate) =>
-    candidate.name.toLowerCase().includes(userSearchQuery.toLowerCase()),
+  const matchingUsers = useMemo(
+    () =>
+      users.filter((candidate) =>
+        candidate.name.toLowerCase().includes(userSearchQuery.toLowerCase()),
+      ),
+    [userSearchQuery, users],
   );
+
+  const totalUnread = useMemo(
+    () => conversations.reduce((sum, conversation) => sum + conversation.unread, 0),
+    [conversations],
+  );
+
+  const activeDirects = useMemo(
+    () => conversations.filter((conversation) => conversation.type === 'direct' && conversation.online).length,
+    [conversations],
+  );
+
+  const conversationMembers = useMemo(() => {
+    if (!selectedConv) {
+      return workspaceMembers;
+    }
+
+    if (selectedConv.type === 'direct') {
+      const directPartner = users.find((candidate) => candidate.name === selectedConv.name);
+      return [
+        {
+          name: user.name,
+          role: 'You',
+          status: 'available' as const,
+        },
+        {
+          name: directPartner?.name ?? selectedConv.name,
+          role: 'Teammate',
+          status: selectedConv.online ? ('available' as const) : ('away' as const),
+        },
+      ];
+    }
+
+    return workspaceMembers;
+  }, [selectedConv, user.name, users]);
 
   useEffect(() => {
     selectedConversationRef.current = selectedConversation;
@@ -192,72 +242,78 @@ export default function ChatLayout({
     stream?.getTracks().forEach((track) => track.stop());
   }, []);
 
-  const endCall = useCallback((notifyPeer: boolean) => {
-    const roomId = selectedConversationRef.current;
+  const endCall = useCallback(
+    (notifyPeer: boolean) => {
+      const roomId = selectedConversationRef.current;
 
-    if (notifyPeer && roomId) {
-      socket.emit('call:end', {
-        roomId,
-        from: user.name,
-      });
-    }
-
-    peerConnectionRef.current?.close();
-    peerConnectionRef.current = null;
-
-    stopStream(localStreamRef.current);
-    if (cameraStreamRef.current && cameraStreamRef.current !== localStreamRef.current) {
-      stopStream(cameraStreamRef.current);
-    }
-
-    localStreamRef.current = null;
-    cameraStreamRef.current = null;
-    clearLocalStream();
-    clearRemoteStream();
-    setInCall(false);
-    setIsScreenSharing(false);
-    setRemoteScreenSharing(false);
-    setCallStatus('');
-  }, [clearLocalStream, clearRemoteStream, socket, stopStream, user.name]);
-
-  const ensurePeerConnection = useCallback((roomId: string) => {
-    if (peerConnectionRef.current) {
-      return peerConnectionRef.current;
-    }
-
-    const peerConnection = new RTCPeerConnection({
-      iceServers: [{ urls: 'stun:stun.l.google.com:19302' }],
-    });
-
-    if (localStreamRef.current) {
-      localStreamRef.current.getTracks().forEach((track) => {
-        peerConnection.addTrack(track, localStreamRef.current as MediaStream);
-      });
-    }
-
-    peerConnection.onicecandidate = (event) => {
-      if (!event.candidate) {
-        return;
+      if (notifyPeer && roomId) {
+        socket.emit('call:end', {
+          roomId,
+          from: user.name,
+        });
       }
 
-      socket.emit('call:ice-candidate', {
-        roomId,
-        from: user.name,
-        candidate: event.candidate,
-      });
-    };
+      peerConnectionRef.current?.close();
+      peerConnectionRef.current = null;
 
-    peerConnection.ontrack = (event) => {
-      if (remoteVideoRef.current) {
-        remoteVideoRef.current.srcObject = event.streams[0];
+      stopStream(localStreamRef.current);
+      if (cameraStreamRef.current && cameraStreamRef.current !== localStreamRef.current) {
+        stopStream(cameraStreamRef.current);
       }
 
-      setCallStatus('In call');
-    };
+      localStreamRef.current = null;
+      cameraStreamRef.current = null;
+      clearLocalStream();
+      clearRemoteStream();
+      setInCall(false);
+      setIsScreenSharing(false);
+      setRemoteScreenSharing(false);
+      setCallStatus('');
+    },
+    [clearLocalStream, clearRemoteStream, socket, stopStream, user.name],
+  );
 
-    peerConnectionRef.current = peerConnection;
-    return peerConnection;
-  }, [socket, user.name]);
+  const ensurePeerConnection = useCallback(
+    (roomId: string) => {
+      if (peerConnectionRef.current) {
+        return peerConnectionRef.current;
+      }
+
+      const peerConnection = new RTCPeerConnection({
+        iceServers: [{ urls: 'stun:stun.l.google.com:19302' }],
+      });
+
+      if (localStreamRef.current) {
+        localStreamRef.current.getTracks().forEach((track) => {
+          peerConnection.addTrack(track, localStreamRef.current as MediaStream);
+        });
+      }
+
+      peerConnection.onicecandidate = (event) => {
+        if (!event.candidate) {
+          return;
+        }
+
+        socket.emit('call:ice-candidate', {
+          roomId,
+          from: user.name,
+          candidate: event.candidate,
+        });
+      };
+
+      peerConnection.ontrack = (event) => {
+        if (remoteVideoRef.current) {
+          remoteVideoRef.current.srcObject = event.streams[0];
+        }
+
+        setCallStatus('In call');
+      };
+
+      peerConnectionRef.current = peerConnection;
+      return peerConnection;
+    },
+    [socket, user.name],
+  );
 
   const startCall = useCallback(async () => {
     if (inCall || !selectedConversationRef.current) {
@@ -363,7 +419,13 @@ export default function ChatLayout({
   }, [inCall, socket, stopScreenShare, user.name]);
 
   useEffect(() => {
-    const handleOffer = async ({ roomId, offer }: { roomId: string; offer: RTCSessionDescriptionInit }) => {
+    const handleOffer = async ({
+      roomId,
+      offer,
+    }: {
+      roomId: string;
+      offer: RTCSessionDescriptionInit;
+    }) => {
       if (roomId !== selectedConversationRef.current) {
         return;
       }
@@ -400,7 +462,13 @@ export default function ChatLayout({
       }
     };
 
-    const handleAnswer = async ({ roomId, answer }: { roomId: string; answer: RTCSessionDescriptionInit }) => {
+    const handleAnswer = async ({
+      roomId,
+      answer,
+    }: {
+      roomId: string;
+      answer: RTCSessionDescriptionInit;
+    }) => {
       if (roomId !== selectedConversationRef.current || !peerConnectionRef.current) {
         return;
       }
@@ -469,6 +537,7 @@ export default function ChatLayout({
 
   const handleSelectConversation = (conversationId: string) => {
     if (conversationId === selectedConversation) {
+      setShowMobileSidebar(false);
       return;
     }
 
@@ -477,6 +546,7 @@ export default function ChatLayout({
     }
 
     onSelectConversation(conversationId);
+    setShowMobileSidebar(false);
   };
 
   const toggleGroupMember = (memberId: string) => {
@@ -493,7 +563,7 @@ export default function ChatLayout({
     setSelectedGroupMemberIds([]);
   };
 
-  const handleCreateGroup = () => {
+  const handleCreateGroupDraft = () => {
     if (!groupName.trim() || selectedGroupMemberIds.length === 0) {
       return;
     }
@@ -522,635 +592,930 @@ export default function ChatLayout({
     }
 
     onStartDirectChat(userId);
+    setShowNewChatModal(false);
+    setUserSearchQuery('');
+    setShowMobileSidebar(false);
   };
 
-  const channelLabel = selectedConv?.type === 'group' ? `#${selectedConv.name}` : selectedConv?.name ?? '';
   const messagePlaceholder = selectedConv?.type === 'group'
     ? `Message #${selectedConv.name}`
-    : `Message ${selectedConv?.name ?? 'conversation'}`;
+    : `Message ${selectedConv?.name ?? 'your teammate'}`;
+
+  const activitySummary = selectedConv?.type === 'group'
+    ? `${conversationMembers.length} members`
+    : selectedConv?.online
+      ? 'Active now'
+      : 'Offline';
 
   return (
-    <div className="min-h-screen bg-[#15120f] p-4 text-white">
-      <div className="h-[calc(100vh-2rem)] overflow-hidden rounded-[26px] border border-[#e7dbc8] bg-[#181512] shadow-[0_20px_60px_rgba(0,0,0,0.45)]">
-        {inCall ? (
-          <div className="grid h-full grid-rows-[96px_minmax(0,1fr)_150px] bg-[#12100d]">
-            <header className="flex items-center justify-between border-b border-[#2b241e] px-10">
-              <div className="flex items-center gap-4">
-                <button className="flex h-14 w-14 items-center justify-center rounded-[18px] bg-[#5a3311] text-[#ffb15f]">
-                  <Video size={24} />
-                </button>
-                <div className="text-[22px] font-medium text-white">{channelLabel}</div>
-                <div className="rounded-full border border-[#a13636] bg-[#4f1d1d] px-6 py-2 text-[18px] text-[#ff9d9d]">REC</div>
-              </div>
-                <div className="flex items-center gap-8">
-                  <div className="text-[18px] text-[#aab6d6]">32:14</div>
-                  <div className="flex items-center gap-3 text-[18px] text-[#7a8bb1]">
-                    <span className="h-4 w-4 rounded-full bg-[#10c88d]" />
-                    <span>HD - stable</span>
-                  </div>
-                  {remoteScreenSharing && <div className="text-[16px] text-[#ffb15f]">Remote sharing</div>}
-                  <button className="rounded-2xl border border-[#3f3a34] bg-[#26231f] px-7 py-3 text-[18px] text-[#bfc6d8]">Invite</button>
-                </div>
-              </header>
-
-            <div className="grid min-h-0 grid-cols-[minmax(0,1fr)_400px]">
-              <div className="grid grid-cols-2 gap-5 border-r border-[#2b241e] p-7">
-                {[
-                  { name: `${user.name} (you)`, initials: getInitials(user.name), tile: 'bg-[#431a00] ring-2 ring-[#ff8a00]' },
-                  { name: 'Maya Lee', initials: 'ML', tile: 'bg-[#003f18]' },
-                  { name: 'Alex Johnson', initials: 'AJ', tile: 'bg-[#172952]', muted: true, inset: true },
-                  { name: 'Pedro Kim', initials: 'PK', tile: 'bg-[#3d2200]' },
-                ].map((participant) => (
-                  <div
-                    key={participant.name}
-                    className={`relative overflow-hidden rounded-3xl ${participant.tile}`}
-                  >
-                    <div className="absolute inset-0 opacity-10" />
-                    <div className="absolute left-1/2 top-1/2 flex h-28 w-28 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full bg-black/20 text-[28px]">
-                      {participant.initials}
-                    </div>
-                    {participant.inset && (
-                      <div className="absolute bottom-10 left-10 flex h-37 w-55 flex-col items-center justify-center rounded-[20px] border border-[#5e4c37] bg-[#21170b] shadow-lg">
-                        <div className="flex h-18 w-18 items-center justify-center rounded-full bg-[#ff8a00] text-[22px]">SR</div>
-                        <div className="mt-2 text-[18px] text-[#d8d0c3]">You</div>
-                      </div>
-                    )}
-                    <div className="absolute bottom-5 left-5 flex items-center gap-3">
-                      <span className="rounded-full bg-black/40 px-4 py-2 text-[18px] text-white">{participant.name}</span>
-                      {participant.muted ? (
-                        <span className="flex h-10 w-10 items-center justify-center rounded-full bg-[#d14f52] text-white">
-                          <MicOff size={20} />
-                        </span>
-                      ) : (
-                        <span className="text-[#10c88d]">
-                          <Mic size={24} />
-                        </span>
-                      )}
-                    </div>
-                  </div>
-                ))}
-              </div>
-
-              <aside className="flex min-h-0 flex-col bg-[#1a1714]">
-                <div className="border-b border-[#2b241e] px-7 py-7">
-                  <div className="mb-6 text-[18px] uppercase tracking-[0.14em] text-[#7280a3]">In-call chat</div>
-                  <div className="space-y-7">
-                    {callChat.map((entry) => (
-                      <div key={entry.name + entry.text} className="flex gap-4">
-                        <div className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-[18px] ${entry.tone}`}>{entry.initials}</div>
-                        <div className="text-[18px] leading-[1.2] text-[#dbe1ed]">
-                          <div className="mb-1 font-medium">{entry.name}</div>
-                          <div>{entry.text}</div>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-
-                <div className="flex-1 px-7 py-7">
-                  <div className="mb-6 text-[18px] uppercase tracking-[0.14em] text-[#7280a3]">Participants - 4</div>
-                  <div className="space-y-7">
-                    {callParticipants.map((participant) => (
-                      <div key={participant.name} className="flex items-center justify-between gap-4">
-                        <div className="flex items-center gap-4">
-                          <div className={`flex h-10 w-10 items-center justify-center rounded-full text-[18px] ${participant.tone}`}>{participant.initials}</div>
-                          <div className="text-[18px] text-[#edf0f7]">{participant.name}</div>
-                        </div>
-                        {participant.muted ? (
-                          <MicOff className="text-[#eb4747]" size={22} />
-                        ) : (
-                          <Mic className="text-[#10c88d]" size={22} />
-                        )}
-                      </div>
-                    ))}
-                  </div>
-                </div>
-
-                <div className="border-t border-[#2b241e] px-7 py-7">
-                  <div className="flex items-center gap-3">
-                    <input
-                      value={draftMessage}
-                      onChange={(event) => setDraftMessage(event.target.value)}
-                      onKeyDown={(event) => {
-                        if (event.key === 'Enter' && !event.shiftKey) {
-                          event.preventDefault();
-                          handleSubmitMessage();
-                        }
-                      }}
-                      placeholder="Send a message..."
-                      className="h-18 flex-1 rounded-full border border-[#48413b] bg-[#272420] px-7 text-[18px] text-white outline-none placeholder:text-[#bbb5aa]"
-                    />
-                    <button
-                      onClick={handleSubmitMessage}
-                      className="flex h-14 w-14 items-center justify-center rounded-full bg-[#ff7f07] text-white"
-                    >
-                      <Send size={22} />
-                    </button>
-                  </div>
-                </div>
-              </aside>
-            </div>
-
-            <footer className="flex items-center justify-center gap-5 border-t border-[#2b241e]">
-              <button className="flex h-20 w-20 items-center justify-center rounded-[18px] border border-[#4a433d] bg-[#171411] text-white">
-                <MicOff size={22} />
-              </button>
-              <button
-                onClick={isScreenSharing ? () => void stopScreenShare() : () => void startScreenShare()}
-                className="flex h-20 w-20 items-center justify-center rounded-[18px] border border-[#4a433d] bg-[#171411] text-white"
-              >
-                <MonitorUp size={22} />
-              </button>
-              <button className="flex h-20 w-20 items-center justify-center rounded-[18px] border border-[#4a433d] bg-[#171411] text-white">
-                <Video size={22} />
-              </button>
-              <button className="flex h-20 w-20 items-center justify-center rounded-[18px] border border-[#4a433d] bg-[#171411] text-white">
-                <Smile size={22} />
-              </button>
-              <div className="h-14 w-px bg-[#2b241e]" />
-              <button
-                onClick={() => endCall(true)}
-                className="flex h-20 w-20 items-center justify-center rounded-[18px] border border-[#4a433d] bg-[#171411] text-white"
-              >
-                <PhoneOff size={22} />
-              </button>
-            </footer>
-          </div>
-        ) : (
-          <div className="grid h-full grid-cols-[112px_420px_minmax(0,1fr)_440px] bg-[#1c1916]">
-            <aside className="flex flex-col border-r border-[#2a2116] bg-[#231405]">
-              <div className="flex items-center justify-center px-5 py-7">
-                <button className="flex h-16 w-16 items-center justify-center rounded-[18px] bg-[#ff7f07] text-white shadow-[0_12px_30px_rgba(255,127,7,0.25)]">
-                  <MessageSquareText size={28} />
-                </button>
-              </div>
-
-              <div className="flex-1 px-4">
-                <div className="space-y-7">
-                  {sidebarActions.map((item) => {
-                    const Icon = item.icon;
-                    return (
-                      <button
-                        key={item.label}
-                        title={item.label}
-                        className={`relative flex h-18 w-18 items-center justify-center rounded-[20px] transition ${
-                          item.active
-                            ? 'bg-[#5b2c05] text-[#ffc180]'
-                            : 'text-[#b4bfd8] hover:bg-[#302114] hover:text-white'
-                        }`}
-                      >
-                        {item.active && <span className="absolute left-4 h-9 w-1.5 rounded-full bg-[#ff7f07]" />}
-                        <Icon size={28} />
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-
-              <div className="border-t border-[#2a2116] px-5 py-7">
-                <div className="relative inline-flex">
-                  <div className="flex h-16 w-16 items-center justify-center rounded-full bg-[#ff7f07] text-[22px] font-medium text-white">
-                    {getInitials(user.name)}
-                  </div>
-                  <span className="absolute bottom-1 right-0 h-5 w-5 rounded-full border-4 border-[#231405] bg-[#10c88d]" />
-                </div>
-              </div>
-            </aside>
-
-            <section className="flex min-w-0 flex-col border-r border-[#2a2116] bg-[#1d1106]">
-              <div className="border-b border-[#2a2116] px-7 py-6">
-                <div className="mb-6 flex items-center justify-between">
-                  <div className="text-[24px] font-medium text-white">Luma Design Co</div>
-                  <ChevronDown className="text-white" size={22} />
-                </div>
-                <div className="relative">
-                  <Search className="absolute left-5 top-1/2 -translate-y-1/2 text-[#a4b1cb]" size={24} />
-                  <input
-                    value={searchQuery}
-                    onChange={(event) => setSearchQuery(event.target.value)}
-                    placeholder="Search"
-                    className="h-14 w-full rounded-2xl border border-[#392718] bg-[#302114] pl-14 pr-20 text-[18px] text-white outline-none placeholder:text-[#a4b1cb]"
-                  />
-                  <span className="absolute right-5 top-1/2 -translate-y-1/2 text-[14px] text-[#7280a3]">Ctrl K</span>
-                </div>
-              </div>
-
-              <div className="min-h-0 flex-1 overflow-y-auto px-7 py-6">
-                <div className="mb-10">
-                  <div className="mb-5 flex items-center justify-between">
-                    <div className="text-[16px] uppercase tracking-[0.14em] text-[#7280a3]">Channels</div>
-                    <button
-                      onClick={() => {
-                        setUserSearchQuery('');
-                        setShowNewGroupModal(true);
-                      }}
-                      className="rounded-xl bg-[#2b1b10] p-2 text-[#ffb15f]"
-                    >
-                      <Plus size={18} />
-                    </button>
-                  </div>
-                  <div className="space-y-3">
-                    {groupedConversations.channels.map((conversation) => (
-                      <button
-                        key={conversation.id}
-                        onClick={() => handleSelectConversation(conversation.id)}
-                        className={`flex w-full items-center gap-4 rounded-[18px] px-4 py-3 text-left ${
-                          selectedConversation === conversation.id
-                            ? 'bg-[#5b2c05] text-[#ffc180]'
-                            : 'text-[#a7b1c7] hover:bg-[#2b1b10] hover:text-white'
-                        }`}
-                      >
-                        <Hash size={24} />
-                        <span className="flex-1 text-[20px] font-medium">{conversation.name}</span>
-                        {conversation.unread > 0 && (
-                          <span className="rounded-full bg-[#ff7f07] px-3 py-1 text-[14px] font-semibold text-white">
-                            {conversation.unread}
-                          </span>
-                        )}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-
-                <div>
-                  <div className="mb-5 flex items-center justify-between">
-                    <div className="text-[16px] uppercase tracking-[0.14em] text-[#7280a3]">Direct messages</div>
-                    <button
-                      onClick={() => {
-                        setUserSearchQuery('');
-                        setShowNewChatModal(true);
-                      }}
-                      className="rounded-xl bg-[#2b1b10] p-2 text-[#ffb15f]"
-                    >
-                      <Plus size={18} />
-                    </button>
-                  </div>
-                  <div className="space-y-5">
-                    {groupedConversations.direct.map((conversation) => {
-                      const initials = getInitials(conversation.name);
-                      return (
-                        <button
-                          key={conversation.id}
-                          onClick={() => handleSelectConversation(conversation.id)}
-                          className="flex w-full items-center gap-4 text-left"
-                        >
-                          <div className="flex items-center gap-4">
-                            <span className={`h-3.5 w-3.5 rounded-full ${conversation.online ? 'bg-[#10c88d]' : 'bg-[#7e89a0]'}`} />
-                            <span className="text-[20px] text-[#a7b1c7]">{conversation.name}</span>
-                          </div>
-                          <div className="ml-auto flex items-center gap-3">
-                            {conversation.name === 'Maya Lee' && (
-                              <span className="rounded-full bg-[#5b2c05] px-3 py-1 text-[14px] text-[#ffb15f]">in call</span>
-                            )}
-                            {conversation.unread > 0 && (
-                              <span className="rounded-full bg-[#ff7f07] px-3 py-1 text-[14px] font-semibold text-white">
-                                {conversation.unread}
-                              </span>
-                            )}
-                            <span className={`flex h-11 w-11 items-center justify-center rounded-full text-[16px] font-medium ${getAvatarTone(initials)}`}>
-                              {initials}
-                            </span>
-                          </div>
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
-              </div>
-
-              <div className="mt-auto flex items-center gap-4 border-t border-[#2a2116] px-7 py-6">
-                <div className={`flex h-14 w-14 items-center justify-center rounded-full text-[20px] font-medium ${getAvatarTone(getInitials(user.name))}`}>
-                  {getInitials(user.name)}
-                </div>
-                <div>
-                  <div className="text-[18px] font-medium text-white">{user.name}</div>
-                  <div className="text-[16px] text-[#7f92b6]">Active now</div>
-                </div>
-              </div>
-            </section>
-
-            <main className="flex min-w-0 flex-col border-r border-[#4a443d] bg-[#353330]">
-              {selectedConv && (
-                <>
-                  <header className="flex items-start justify-between border-b border-[#4a443d] px-8 py-7">
-                    <div className="flex items-start gap-5">
-                      <div className="flex h-16 w-16 items-center justify-center rounded-[18px] bg-[#fff0dd] text-[#f47a00]">
-                        {selectedConv.type === 'group' ? <Hash size={30} /> : getInitials(selectedConv.name)}
-                      </div>
-                      <div>
-                        <div className="max-w-60 text-[22px] font-medium leading-[1.15] text-white">
-                          {selectedConv.type === 'group' ? selectedConv.name : selectedConv.name}
-                        </div>
-                        <div className="mt-2 text-[16px] leading-[1.2] text-[#d0c8bc]">
-                          {selectedConv.type === 'group' ? '6 members - 2 online' : selectedConv.online ? 'active now' : 'offline'}
-                        </div>
-                      </div>
-                    </div>
-                    <div className="flex items-center gap-4">
-                      <button className="h-14 w-14 rounded-2xl border border-[#6d665d] bg-transparent text-[#c7c0b4]" />
-                      <button className="h-14 w-14 rounded-2xl border border-[#6d665d] bg-transparent text-[#c7c0b4]" />
-                      <button
-                        onClick={() => void startCall()}
-                        className="h-14 w-14 rounded-2xl border border-[#6d665d] bg-transparent text-[#c7c0b4]"
-                      />
-                    </div>
-                  </header>
-
-                  <div className="min-h-0 flex-1 overflow-y-auto px-8 py-8">
-                    <div className="mb-8 flex justify-center">
-                      <div className="rounded-full border border-[#514c45] bg-[#2f2d2a] px-8 py-2 text-[16px] text-[#cbc3b5]">
-                        Monday, Apr 28
-                      </div>
-                    </div>
-
-                    <div className="space-y-9">
-                      {messages.map((message, index) => (
-                        <div key={message.id} className={`flex gap-5 ${message.isMine ? 'justify-end' : ''}`}>
-                          {!message.isMine && (
-                            <div className={`flex h-16 w-16 shrink-0 items-center justify-center rounded-full text-[18px] font-medium ${getAvatarTone(message.senderAvatar)}`}>
-                              {message.senderAvatar}
-                            </div>
-                          )}
-
-                          <div className={`max-w-90 ${message.isMine ? 'items-end' : ''}`}>
-                            <div className={`mb-2 flex items-end gap-4 ${message.isMine ? 'justify-end' : ''}`}>
-                              <div className="text-[18px] font-medium text-white">{message.senderName}</div>
-                              <div className="text-[16px] text-[#b7b0a5]">{message.timestamp}</div>
-                            </div>
-
-                            <div className={`text-[18px] leading-normal text-white ${message.isMine ? 'text-right' : ''}`}>
-                              {message.content}
-                            </div>
-
-                            {!message.isMine && index === 0 && selectedConv.type === 'group' && (
-                              <>
-                                <div className="mt-6 w-73 rounded-[22px] border border-[#4f4942] bg-[#302e2b] p-6">
-                                  <div className="flex gap-5">
-                                    <div className="flex h-16 w-16 items-center justify-center rounded-[18px] bg-[#fff0dd] text-[#f47a00]">
-                                      <FileText size={28} />
-                                    </div>
-                                    <div>
-                                      <div className="text-[18px] font-medium leading-[1.15] text-white">Design-System-v3.fig</div>
-                                      <div className="mt-5 text-[16px] leading-[1.2] text-[#b7b0a5]">4.2 MB - Figma file</div>
-                                    </div>
-                                  </div>
-                                </div>
-
-                                <div className="mt-4 flex gap-3">
-                                  <div className="rounded-full border border-[#4f4942] bg-[#2c2a27] px-5 py-2 text-[16px] text-[#e9e1d7]">Eyes 3</div>
-                                  <div className="rounded-full border border-[#4f4942] bg-[#2c2a27] px-5 py-2 text-[16px] text-[#e9e1d7]">Approved 2</div>
-                                </div>
-                              </>
-                            )}
-                          </div>
-
-                          {message.isMine && (
-                            <div className={`flex h-16 w-16 shrink-0 items-center justify-center rounded-full text-[18px] font-medium ${getAvatarTone(getInitials(user.name))}`}>
-                              {getInitials(user.name)}
-                            </div>
-                          )}
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-
-                  <div className="border-t border-[#4a443d] px-8 py-6">
-                    <div className="rounded-[20px] border border-[#666058] bg-[#31302d]">
-                      <textarea
-                        value={draftMessage}
-                        onChange={(event) => setDraftMessage(event.target.value)}
-                        onKeyDown={(event) => {
-                          if (event.key === 'Enter' && !event.shiftKey) {
-                            event.preventDefault();
-                            handleSubmitMessage();
-                          }
-                        }}
-                        placeholder={messagePlaceholder}
-                        rows={1}
-                        className="h-24 w-full resize-none rounded-t-[20px] bg-transparent px-7 py-6 text-[18px] text-white outline-none placeholder:text-[#b7b0a5]"
-                      />
-                      <div className="flex items-center justify-between border-t border-[#4a443d] px-5 py-4">
-                        <div className="flex items-center gap-3">
-                          <button className="flex h-12 w-12 items-center justify-center rounded-[14px] border border-[#6d665d] text-[#c7c0b4]">
-                            <Paperclip size={20} />
-                          </button>
-                          <button className="flex h-12 w-12 items-center justify-center rounded-[14px] border border-[#6d665d] text-[#c7c0b4]">
-                            <ImageIcon size={20} />
-                          </button>
-                          <button className="flex h-12 w-12 items-center justify-center rounded-[14px] border border-[#6d665d] text-[#c7c0b4]">
-                            <Smile size={20} />
-                          </button>
-                        </div>
-                        <button
-                          onClick={handleSubmitMessage}
-                          className="flex h-14 w-14 items-center justify-center rounded-2xl bg-[#ff7f07] text-white shadow-[0_14px_30px_rgba(255,127,7,0.2)]"
-                        >
-                          <Send size={22} />
-                        </button>
-                      </div>
-                    </div>
-                    {callStatus && <div className="mt-3 text-[14px] text-[#cdb494]">{callStatus}</div>}
-                  </div>
-                </>
-              )}
-            </main>
-
-            <aside className="flex min-w-0 flex-col bg-[#2a2825]">
-              <div className="border-b border-[#4a443d] px-7 py-6 text-[18px] uppercase tracking-[0.14em] text-[#c4beb3]">Members - 6</div>
-              <div className="min-h-0 flex-1 overflow-y-auto">
-                <div className="border-b border-[#4a443d] px-7 py-6">
-                  <div className="space-y-5">
-                    {workspaceMembers.map((member) => (
-                      <div key={member.name} className="flex items-center gap-4">
-                        <div className={`flex h-14 w-14 items-center justify-center rounded-full text-[18px] font-medium ${member.tone}`}>
-                          {member.initials}
-                        </div>
-                        <div>
-                          <div className="text-[18px] font-medium text-white">{member.name}</div>
-                          <div className={`text-[16px] ${getStatusTextColor(member.status)}`}>
-                            <span className={`mr-2 inline-block h-2.5 w-2.5 rounded-full ${member.dot}`} />
-                            {member.status}
-                          </div>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-
-                <div className="border-b border-[#4a443d] px-7 py-6">
-                  <div className="mb-6 text-[18px] uppercase tracking-[0.14em] text-[#c4beb3]">Pinned files</div>
-                  <div className="space-y-4">
-                    {pinnedFiles.map((file) => (
-                      <div key={file.title} className="flex items-center gap-4">
-                        <div className={`flex h-14 w-16 items-center justify-center rounded-[14px] text-[18px] font-medium ${file.tone}`}>
-                          {file.label}
-                        </div>
-                        <div>
-                          <div className="text-[18px] font-medium text-white">{file.title}</div>
-                          <div className="text-[16px] text-[#c4beb3]">{file.meta}</div>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-
-                <div className="px-7 py-6">
-                  <div className="mb-6 text-[18px] uppercase tracking-[0.14em] text-[#c4beb3]">Upcoming</div>
-                  <div className="rounded-[18px] border-l-4 border-[#ff7f07] bg-[#413224] px-6 py-5">
-                    <div className="text-[18px] font-medium text-white">Design Sync</div>
-                    <div className="mt-1 text-[16px] text-[#d7c9b8]">11:00 AM - 30 min</div>
-                  </div>
-                </div>
-              </div>
-            </aside>
-          </div>
-        )}
+    <div className="relative min-h-screen overflow-hidden bg-[var(--app-bg)] text-[var(--text-primary)]">
+      <div className="pointer-events-none absolute inset-0 overflow-hidden">
+        <div className="absolute left-[-10%] top-[-12%] h-80 w-80 rounded-full bg-[var(--accent-soft)] blur-3xl" />
+        <div className="absolute bottom-[-16%] right-[-6%] h-96 w-96 rounded-full bg-[var(--accent-soft-2)] blur-3xl" />
       </div>
 
-      <video ref={localVideoRef} autoPlay muted playsInline className="hidden" />
-      <video ref={remoteVideoRef} autoPlay playsInline className="hidden" />
-
-      {showNewChatModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-4">
-          <div className="w-full max-w-xl rounded-[28px] border border-[#5e5348] bg-[#26211d] p-7 shadow-2xl">
-            <div className="mb-6 flex items-center justify-between">
-              <div className="text-[28px] font-medium text-white">Start new chat</div>
-              <button
-                onClick={() => {
-                  setShowNewChatModal(false);
-                  setUserSearchQuery('');
-                }}
-                className="rounded-full bg-[#342c25] p-2 text-[#c8c0b4]"
-              >
-                <X size={20} />
-              </button>
+      <div className="relative mx-auto flex min-h-screen max-w-[1800px] gap-4 p-3 sm:p-4 lg:p-5">
+        <aside className="glass-panel hidden w-[84px] flex-col items-center justify-between rounded-[28px] p-3 lg:flex">
+          <div className="space-y-3">
+            <div className="flex h-14 w-14 items-center justify-center rounded-[20px] bg-[linear-gradient(135deg,var(--accent),var(--accent-strong))] text-xl font-bold text-white shadow-[0_20px_50px_rgba(59,130,246,0.35)]">
+              F
             </div>
-
-            <div className="relative mb-5">
-              <Search className="absolute left-4 top-1/2 -translate-y-1/2 text-[#948a7e]" size={20} />
-              <input
-                value={userSearchQuery}
-                onChange={(event) => setUserSearchQuery(event.target.value)}
-                placeholder="Search teammates"
-                className="h-14 w-full rounded-[18px] border border-[#4f463d] bg-[#302a25] pl-12 pr-4 text-[17px] text-white outline-none placeholder:text-[#948a7e]"
-              />
-            </div>
-
-            <div className="max-h-80 space-y-3 overflow-y-auto pr-1">
-              {matchingUsers.map((candidate) => (
-                <button
-                  key={candidate.id}
-                  onClick={() => {
-                    handleStartDirectConversation(candidate.id);
-                    setShowNewChatModal(false);
-                    setUserSearchQuery('');
-                  }}
-                  className="flex w-full items-center gap-4 rounded-[18px] border border-transparent bg-[#312b25] px-4 py-4 text-left transition hover:border-[#ff7f07]/50"
-                >
-                  <div className={`flex h-12 w-12 items-center justify-center rounded-full text-[16px] font-medium ${getAvatarTone(getInitials(candidate.name))}`}>
-                    {getInitials(candidate.name)}
-                  </div>
-                  <div>
-                    <div className="text-[18px] font-medium text-white">{candidate.name}</div>
-                    <div className="text-[15px] text-[#aca395]">{candidate.email}</div>
-                  </div>
-                </button>
-              ))}
+            <div className="space-y-2">
+              {sidebarActions.map((item) => {
+                const Icon = item.icon;
+                const active = Boolean(item.active);
+                return (
+                  <button
+                    key={item.label}
+                    type="button"
+                    title={item.label}
+                    className={`flex h-12 w-12 items-center justify-center rounded-2xl transition duration-200 ${
+                      active
+                        ? 'bg-[var(--accent)] text-white shadow-[0_16px_30px_rgba(59,130,246,0.32)]'
+                        : 'bg-transparent text-[var(--text-secondary)] hover:bg-[var(--panel-muted)] hover:text-[var(--text-primary)]'
+                    }`}
+                  >
+                    <Icon size={20} />
+                  </button>
+                );
+              })}
             </div>
           </div>
+
+          <div className="space-y-3">
+            <button
+              type="button"
+              onClick={onToggleDarkMode}
+              title={darkMode ? 'Switch to light mode' : 'Switch to dark mode'}
+              className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[var(--panel-muted)] text-[var(--text-secondary)] transition hover:bg-[var(--panel-strong)] hover:text-[var(--text-primary)]"
+            >
+              {darkMode ? <SunMedium size={20} /> : <Moon size={20} />}
+            </button>
+            <div className={`flex h-12 w-12 items-center justify-center rounded-2xl text-sm font-semibold ${getAvatarClass(user.name)}`}>
+              {getInitials(user.name)}
+            </div>
+          </div>
+        </aside>
+
+        <div className="flex min-w-0 flex-1 gap-4">
+          <div
+            className={`glass-panel fixed inset-y-3 left-3 z-40 w-[88vw] max-w-[360px] rounded-[30px] p-4 transition duration-300 lg:static lg:z-auto lg:w-[340px] lg:min-w-[340px] lg:translate-x-0 ${
+              showMobileSidebar ? 'translate-x-0' : '-translate-x-[120%]'
+            }`}
+          >
+            <div className="flex h-full flex-col">
+              <div className="mb-5 flex items-center justify-between">
+                <div>
+                  <div className="text-xs font-semibold uppercase tracking-[0.28em] text-[var(--text-tertiary)]">
+                    Forma Workspace
+                  </div>
+                  <h1 className="mt-2 text-2xl font-semibold tracking-tight text-[var(--text-primary)]">
+                    Office Chat
+                  </h1>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setShowMobileSidebar(false)}
+                  className="flex h-10 w-10 items-center justify-center rounded-2xl bg-[var(--panel-muted)] text-[var(--text-secondary)] lg:hidden"
+                >
+                  <X size={18} />
+                </button>
+              </div>
+
+              <div className="mb-5 grid grid-cols-2 gap-3">
+                <div className="rounded-[22px] border border-[var(--border-soft)] bg-[var(--panel-muted)] p-4">
+                  <div className="text-xs uppercase tracking-[0.22em] text-[var(--text-tertiary)]">
+                    Inbox
+                  </div>
+                  <div className="mt-2 text-2xl font-semibold">{totalUnread}</div>
+                  <div className="mt-1 text-sm text-[var(--text-secondary)]">Unread updates</div>
+                </div>
+                <div className="rounded-[22px] border border-[var(--border-soft)] bg-[var(--panel-muted)] p-4">
+                  <div className="text-xs uppercase tracking-[0.22em] text-[var(--text-tertiary)]">
+                    Live
+                  </div>
+                  <div className="mt-2 text-2xl font-semibold">{activeDirects}</div>
+                  <div className="mt-1 text-sm text-[var(--text-secondary)]">Online teammates</div>
+                </div>
+              </div>
+
+              <div className="relative mb-5">
+                <Search
+                  size={18}
+                  className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-[var(--text-tertiary)]"
+                />
+                <input
+                  value={searchQuery}
+                  onChange={(event) => setSearchQuery(event.target.value)}
+                  placeholder="Search conversations"
+                  className="h-12 w-full rounded-2xl border border-[var(--border-soft)] bg-[var(--panel-muted)] pl-11 pr-4 text-sm text-[var(--text-primary)] outline-none transition placeholder:text-[var(--text-tertiary)] focus:border-[var(--accent)]"
+                />
+              </div>
+
+              <div className="mb-5 flex gap-2">
+                <button
+                  type="button"
+                  onClick={() => setShowNewChatModal(true)}
+                  className="flex flex-1 items-center justify-center gap-2 rounded-2xl bg-[var(--accent)] px-4 py-3 text-sm font-semibold text-white shadow-[0_18px_35px_rgba(59,130,246,0.28)] transition hover:-translate-y-0.5 hover:bg-[var(--accent-strong)]"
+                >
+                  <MessageSquarePlus size={18} />
+                  New chat
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setShowNewGroupModal(true)}
+                  className="flex h-12 w-12 items-center justify-center rounded-2xl border border-[var(--border-soft)] bg-[var(--panel-muted)] text-[var(--text-secondary)] transition hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]"
+                >
+                  <Plus size={18} />
+                </button>
+              </div>
+
+              <div className="min-h-0 flex-1 overflow-y-auto pr-1">
+                <ConversationSection
+                  title="Channels"
+                  icon={<Hash size={16} />}
+                  conversations={filteredConversations.channels}
+                  selectedConversation={selectedConversation}
+                  onSelectConversation={handleSelectConversation}
+                />
+                <ConversationSection
+                  title="Direct messages"
+                  icon={<Users2 size={16} />}
+                  conversations={filteredConversations.direct}
+                  selectedConversation={selectedConversation}
+                  onSelectConversation={handleSelectConversation}
+                />
+              </div>
+
+              <div className="mt-5 rounded-[24px] border border-[var(--border-soft)] bg-[var(--panel-muted)] p-4">
+                <div className="flex items-center gap-3">
+                  <div className={`flex h-11 w-11 items-center justify-center rounded-2xl text-sm font-semibold ${getAvatarClass(user.name)}`}>
+                    {getInitials(user.name)}
+                  </div>
+                  <div className="min-w-0">
+                    <div className="truncate text-sm font-semibold text-[var(--text-primary)]">
+                      {user.name}
+                    </div>
+                    <div className="truncate text-xs text-[var(--text-secondary)]">{user.email}</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <main className="glass-panel relative flex min-w-0 flex-1 flex-col overflow-hidden rounded-[30px]">
+            {selectedConv ? (
+              <>
+                <header className="border-b border-[var(--border-soft)] px-4 py-4 sm:px-6">
+                  <div className="flex items-start justify-between gap-4">
+                    <div className="flex min-w-0 items-start gap-3 sm:gap-4">
+                      <button
+                        type="button"
+                        onClick={() => setShowMobileSidebar(true)}
+                        className={`${actionButtonClass} lg:hidden`}
+                      >
+                        <Menu size={18} />
+                      </button>
+
+                      <div className={`relative flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl text-sm font-semibold shadow-[0_10px_30px_rgba(15,23,42,0.14)] ${selectedConv.type === 'group' ? 'bg-[linear-gradient(135deg,var(--accent),#8b5cf6)] text-white' : getAvatarClass(selectedConv.name)}`}>
+                        {selectedConv.type === 'group' ? <Hash size={20} /> : selectedConv.avatar}
+                        {selectedConv.type === 'direct' && selectedConv.online && (
+                          <span className="absolute -bottom-0.5 -right-0.5 h-3.5 w-3.5 rounded-full border-2 border-[var(--panel-strong)] bg-emerald-500" />
+                        )}
+                      </div>
+
+                      <div className="min-w-0">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <h2 className="truncate text-xl font-semibold tracking-tight text-[var(--text-primary)] sm:text-[1.45rem]">
+                            {selectedConv.type === 'group' ? `#${selectedConv.name}` : selectedConv.name}
+                          </h2>
+                          {remoteScreenSharing && (
+                            <span className={statusPillClass}>Remote screen share</span>
+                          )}
+                          {callStatus && <span className={statusPillClass}>{callStatus}</span>}
+                        </div>
+                        <div className="mt-1 flex flex-wrap items-center gap-3 text-sm text-[var(--text-secondary)]">
+                          <span>{activitySummary}</span>
+                          <span className="hidden sm:inline">•</span>
+                          <span>{messages.length} messages</span>
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="flex shrink-0 items-center gap-2">
+                      <button type="button" onClick={onToggleDarkMode} className={actionButtonClass}>
+                        {darkMode ? <SunMedium size={18} /> : <Moon size={18} />}
+                      </button>
+                      <button type="button" className={actionButtonClass}>
+                        <Bell size={18} />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => void startCall()}
+                        className={`${actionButtonClass} hidden sm:flex`}
+                      >
+                        <Phone size={18} />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setShowDetailsPanel((prev) => !prev)}
+                        className={actionButtonClass}
+                      >
+                        <ChevronRight
+                          size={18}
+                          className={`transition ${showDetailsPanel ? 'rotate-180' : ''}`}
+                        />
+                      </button>
+                    </div>
+                  </div>
+                </header>
+
+                <div className="relative flex min-h-0 flex-1">
+                  <section className="flex min-w-0 flex-1 flex-col">
+                    <div className="border-b border-[var(--border-soft)] px-4 py-3 sm:px-6">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className={statusPillClass}>Today</span>
+                        <span className={statusPillClass}>{getTimestampLabel()}</span>
+                        {selectedConv.type === 'group' && (
+                          <span className={statusPillClass}>Shared workspace</span>
+                        )}
+                      </div>
+                    </div>
+
+                    <div className="min-h-0 flex-1 overflow-y-auto px-4 py-5 sm:px-6 sm:py-6">
+                      <div className="mx-auto flex max-w-4xl flex-col gap-5">
+                        {messages.length === 0 ? (
+                          <div className="rounded-[28px] border border-dashed border-[var(--border-soft)] bg-[var(--panel-muted)] p-10 text-center">
+                            <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-[var(--accent-soft)] text-[var(--accent)]">
+                              <MessageSquareText size={24} />
+                            </div>
+                            <h3 className="text-lg font-semibold">Start the conversation</h3>
+                            <p className="mt-2 text-sm text-[var(--text-secondary)]">
+                              Send a quick update, share a file, or kickoff a new discussion.
+                            </p>
+                          </div>
+                        ) : (
+                          messages.map((message, index) => {
+                            const isMine = message.isMine;
+                            return (
+                              <div
+                                key={message.id}
+                                className={`flex gap-3 sm:gap-4 ${
+                                  isMine ? 'justify-end' : 'justify-start'
+                                }`}
+                              >
+                                {!isMine && (
+                                  <div
+                                    className={`mt-1 flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl text-xs font-semibold shadow-[0_10px_26px_rgba(15,23,42,0.12)] ${getAvatarClass(message.senderName)}`}
+                                  >
+                                    {message.senderAvatar}
+                                  </div>
+                                )}
+
+                                <div className={`max-w-[min(85%,42rem)] ${isMine ? 'items-end' : 'items-start'}`}>
+                                  <div
+                                    className={`mb-2 flex items-center gap-2 text-xs sm:text-sm ${
+                                      isMine ? 'justify-end' : 'justify-start'
+                                    }`}
+                                  >
+                                    {!isMine && (
+                                      <span className="font-semibold text-[var(--text-primary)]">
+                                        {message.senderName}
+                                      </span>
+                                    )}
+                                    <span className="text-[var(--text-tertiary)]">
+                                      {message.timestamp}
+                                    </span>
+                                  </div>
+
+                                  <div
+                                    className={`rounded-[24px] px-4 py-3 text-sm leading-7 shadow-[0_16px_40px_rgba(15,23,42,0.08)] sm:px-5 sm:text-[0.95rem] ${
+                                      isMine
+                                        ? 'rounded-br-[8px] bg-[linear-gradient(135deg,var(--accent),var(--accent-strong))] text-white'
+                                        : 'rounded-bl-[8px] border border-[var(--border-soft)] bg-[var(--message-other)] text-[var(--text-primary)]'
+                                    }`}
+                                  >
+                                    {message.content}
+                                  </div>
+
+                                  {!isMine && index === 0 && selectedConv.type === 'group' && (
+                                    <div className="mt-3 grid gap-3 sm:grid-cols-[minmax(0,1fr)_auto]">
+                                      <div className="rounded-[22px] border border-[var(--border-soft)] bg-[var(--panel-muted)] p-4">
+                                        <div className="flex items-center gap-3">
+                                          <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-[var(--accent-soft)] text-[var(--accent)]">
+                                            <FileText size={20} />
+                                          </div>
+                                          <div>
+                                            <div className="text-sm font-semibold text-[var(--text-primary)]">
+                                              Design-System-v3.fig
+                                            </div>
+                                            <div className="text-xs text-[var(--text-secondary)]">
+                                              Shared for team review
+                                            </div>
+                                          </div>
+                                        </div>
+                                      </div>
+                                      <div className="flex items-center gap-2 text-xs text-[var(--text-secondary)]">
+                                        <span className={statusPillClass}>3 eyes</span>
+                                        <span className={statusPillClass}>2 approvals</span>
+                                      </div>
+                                    </div>
+                                  )}
+                                </div>
+
+                                {isMine && (
+                                  <div
+                                    className={`mt-1 flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl text-xs font-semibold shadow-[0_10px_26px_rgba(59,130,246,0.22)] ${getAvatarClass(user.name)}`}
+                                  >
+                                    {getInitials(user.name)}
+                                  </div>
+                                )}
+                              </div>
+                            );
+                          })
+                        )}
+                      </div>
+                    </div>
+
+                    <div className="border-t border-[var(--border-soft)] px-4 py-4 sm:px-6 sm:py-5">
+                      <div className="mx-auto max-w-4xl">
+                        <div className="rounded-[28px] border border-[var(--border-soft)] bg-[var(--panel-muted)] p-3 shadow-[0_18px_45px_rgba(15,23,42,0.08)]">
+                          <textarea
+                            value={draftMessage}
+                            onChange={(event) => setDraftMessage(event.target.value)}
+                            onKeyDown={(event) => {
+                              if (event.key === 'Enter' && !event.shiftKey) {
+                                event.preventDefault();
+                                handleSubmitMessage();
+                              }
+                            }}
+                            rows={1}
+                            placeholder={messagePlaceholder}
+                            className="min-h-[72px] w-full resize-none bg-transparent px-3 py-3 text-sm leading-7 text-[var(--text-primary)] outline-none placeholder:text-[var(--text-tertiary)] sm:text-[0.95rem]"
+                          />
+
+                          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[var(--border-soft)] px-1 pt-3">
+                            <div className="flex items-center gap-2">
+                              <button type="button" className={actionButtonClass}>
+                                <Paperclip size={18} />
+                              </button>
+                              <button type="button" className={actionButtonClass}>
+                                <ImageIcon size={18} />
+                              </button>
+                              <button type="button" className={actionButtonClass}>
+                                <Smile size={18} />
+                              </button>
+                              <button
+                                type="button"
+                                onClick={inCall ? endCall.bind(null, true) : () => void startCall()}
+                                className={`${actionButtonClass} sm:hidden`}
+                              >
+                                {inCall ? <PhoneOff size={18} /> : <Phone size={18} />}
+                              </button>
+                            </div>
+
+                            <button
+                              type="button"
+                              onClick={handleSubmitMessage}
+                              disabled={!draftMessage.trim()}
+                              className="flex h-12 items-center gap-2 rounded-2xl bg-[linear-gradient(135deg,var(--accent),var(--accent-strong))] px-5 text-sm font-semibold text-white shadow-[0_18px_35px_rgba(59,130,246,0.28)] transition hover:-translate-y-0.5 disabled:cursor-not-allowed disabled:opacity-50"
+                            >
+                              Send
+                              <Send size={16} />
+                            </button>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  </section>
+
+                  <aside
+                    className={`border-l border-[var(--border-soft)] bg-[var(--panel-muted)]/70 backdrop-blur-xl transition-all duration-300 ${
+                      showDetailsPanel
+                        ? 'absolute inset-y-0 right-0 z-20 w-full max-w-[360px] translate-x-0 lg:static lg:w-[320px]'
+                        : 'pointer-events-none absolute inset-y-0 right-0 z-20 w-full max-w-[360px] translate-x-full lg:pointer-events-auto lg:static lg:w-0 lg:translate-x-0 lg:border-l-0 lg:opacity-0'
+                    }`}
+                  >
+                    <div className={`${showDetailsPanel ? 'flex' : 'hidden lg:hidden'} h-full flex-col`}>
+                      <div className="flex items-center justify-between border-b border-[var(--border-soft)] px-5 py-4">
+                        <div>
+                          <div className="text-xs uppercase tracking-[0.24em] text-[var(--text-tertiary)]">
+                            Workspace details
+                          </div>
+                          <div className="mt-1 text-lg font-semibold">Conversation panel</div>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => setShowDetailsPanel(false)}
+                          className={actionButtonClass}
+                        >
+                          <X size={18} />
+                        </button>
+                      </div>
+
+                      <div className="min-h-0 flex-1 space-y-5 overflow-y-auto p-5">
+                        <div className="rounded-[24px] border border-[var(--border-soft)] bg-[var(--panel-strong)] p-5">
+                          <div className="flex items-center gap-3">
+                            <div className={`flex h-12 w-12 items-center justify-center rounded-2xl ${selectedConv.type === 'group' ? 'bg-[linear-gradient(135deg,var(--accent),#8b5cf6)] text-white' : getAvatarClass(selectedConv.name)}`}>
+                              {selectedConv.type === 'group' ? <Hash size={20} /> : selectedConv.avatar}
+                            </div>
+                            <div>
+                              <div className="text-base font-semibold text-[var(--text-primary)]">
+                                {selectedConv.type === 'group' ? `#${selectedConv.name}` : selectedConv.name}
+                              </div>
+                              <div className="text-sm text-[var(--text-secondary)]">{activitySummary}</div>
+                            </div>
+                          </div>
+
+                          <div className="mt-4 grid grid-cols-2 gap-3">
+                            <MetricCard label="Messages" value={`${messages.length}`} />
+                            <MetricCard
+                              label="Unread"
+                              value={`${selectedConv.unread}`}
+                            />
+                          </div>
+                        </div>
+
+                        <div className="rounded-[24px] border border-[var(--border-soft)] bg-[var(--panel-strong)] p-5">
+                          <div className="mb-4 flex items-center justify-between">
+                            <h3 className="text-sm font-semibold text-[var(--text-primary)]">
+                              People
+                            </h3>
+                            <span className="text-xs text-[var(--text-tertiary)]">
+                              {conversationMembers.length} online view
+                            </span>
+                          </div>
+                          <div className="space-y-3">
+                            {conversationMembers.map((member) => (
+                              <div key={member.name} className="flex items-center gap-3">
+                                <div className={`flex h-10 w-10 items-center justify-center rounded-2xl text-xs font-semibold ${getAvatarClass(member.name)}`}>
+                                  {getInitials(member.name)}
+                                </div>
+                                <div className="min-w-0 flex-1">
+                                  <div className="truncate text-sm font-semibold text-[var(--text-primary)]">
+                                    {member.name}
+                                  </div>
+                                  <div className="text-xs text-[var(--text-secondary)]">{member.role}</div>
+                                </div>
+                                <span className={`h-2.5 w-2.5 rounded-full ${getPresenceTone(member.status)}`} />
+                              </div>
+                            ))}
+                          </div>
+                        </div>
+
+                        <div className="rounded-[24px] border border-[var(--border-soft)] bg-[var(--panel-strong)] p-5">
+                          <h3 className="mb-4 text-sm font-semibold text-[var(--text-primary)]">
+                            Shared files
+                          </h3>
+                          <div className="space-y-3">
+                            {pinnedFiles.map((file) => (
+                              <div
+                                key={file.title}
+                                className="flex items-center gap-3 rounded-2xl border border-[var(--border-soft)] bg-[var(--panel-muted)] p-3"
+                              >
+                                <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-[var(--accent-soft)] text-xs font-bold text-[var(--accent)]">
+                                  {file.type}
+                                </div>
+                                <div className="min-w-0">
+                                  <div className="truncate text-sm font-semibold text-[var(--text-primary)]">
+                                    {file.title}
+                                  </div>
+                                  <div className="text-xs text-[var(--text-secondary)]">{file.updated}</div>
+                                </div>
+                              </div>
+                            ))}
+                          </div>
+                        </div>
+
+                        <div className="rounded-[24px] border border-[var(--border-soft)] bg-[linear-gradient(135deg,var(--accent-soft),transparent)] p-5">
+                          <div className="text-xs uppercase tracking-[0.24em] text-[var(--text-tertiary)]">
+                            Next up
+                          </div>
+                          <div className="mt-2 text-base font-semibold text-[var(--text-primary)]">
+                            Design sync at 11:00 AM
+                          </div>
+                          <p className="mt-2 text-sm text-[var(--text-secondary)]">
+                            Review handoff notes, open QA items, and launch readiness.
+                          </p>
+                        </div>
+                      </div>
+                    </div>
+                  </aside>
+
+                  {inCall && selectedConv && (
+                    <div className="absolute inset-0 z-30 flex flex-col bg-[var(--panel-strong)] backdrop-blur-xl">
+                      <div className="flex items-center justify-between border-b border-[var(--border-soft)] px-4 py-4 sm:px-6">
+                        <div>
+                          <div className="text-xs uppercase tracking-[0.24em] text-[var(--text-tertiary)]">
+                            Live call
+                          </div>
+                          <div className="mt-1 text-lg font-semibold text-[var(--text-primary)]">
+                            {selectedConv.type === 'group' ? `#${selectedConv.name}` : selectedConv.name}
+                          </div>
+                        </div>
+
+                        <div className="flex items-center gap-2">
+                          {remoteScreenSharing && <span className={statusPillClass}>Remote sharing</span>}
+                          {callStatus && <span className={statusPillClass}>{callStatus}</span>}
+                          <button type="button" onClick={() => endCall(true)} className={actionButtonClass}>
+                            <X size={18} />
+                          </button>
+                        </div>
+                      </div>
+
+                      <div className="grid min-h-0 flex-1 gap-4 p-4 sm:grid-cols-[minmax(0,1fr)_280px] sm:p-6">
+                        <div className="grid min-h-0 gap-4 sm:grid-rows-[minmax(0,1fr)_180px]">
+                          <div className="relative overflow-hidden rounded-[28px] border border-[var(--border-soft)] bg-[linear-gradient(160deg,#0f172a,#1e293b)] shadow-[0_24px_60px_rgba(2,6,23,0.45)]">
+                            <video
+                              ref={remoteVideoRef}
+                              autoPlay
+                              playsInline
+                              className="h-full w-full object-cover"
+                            />
+                            <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_top,rgba(255,255,255,0.12),transparent_45%)]" />
+                            <div className="absolute bottom-4 left-4 flex items-center gap-2 rounded-full bg-black/35 px-3 py-2 text-sm text-white backdrop-blur-md">
+                              <Circle size={10} className="fill-emerald-400 text-emerald-400" />
+                              {selectedConv.type === 'group' ? 'Team room' : selectedConv.name}
+                            </div>
+                          </div>
+
+                          <div className="grid gap-4 sm:grid-cols-3">
+                            {[
+                              { label: `${user.name} (You)`, muted: false },
+                              { label: 'Maya Lee', muted: false },
+                              { label: 'Alex Johnson', muted: true },
+                            ].map((participant, index) => (
+                              <div
+                                key={participant.label}
+                                className="relative overflow-hidden rounded-[24px] border border-[var(--border-soft)] bg-[linear-gradient(145deg,#111827,#334155)] p-4 text-white"
+                              >
+                                {index === 0 ? (
+                                  <video
+                                    ref={localVideoRef}
+                                    autoPlay
+                                    muted
+                                    playsInline
+                                    className="absolute inset-0 h-full w-full object-cover"
+                                  />
+                                ) : null}
+                                <div className="pointer-events-none absolute inset-0 bg-black/25" />
+                                <div className="relative flex h-full flex-col justify-between">
+                                  <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-white/15 text-sm font-semibold backdrop-blur-md">
+                                    {getInitials(participant.label)}
+                                  </div>
+                                  <div className="flex items-center justify-between rounded-2xl bg-black/30 px-3 py-2 backdrop-blur-md">
+                                    <span className="text-sm font-medium">{participant.label}</span>
+                                    {participant.muted ? <MicOff size={16} /> : <Mic size={16} />}
+                                  </div>
+                                </div>
+                              </div>
+                            ))}
+                          </div>
+                        </div>
+
+                        <div className="flex min-h-0 flex-col rounded-[28px] border border-[var(--border-soft)] bg-[var(--panel-muted)] p-5">
+                          <div className="text-xs uppercase tracking-[0.24em] text-[var(--text-tertiary)]">
+                            Participants
+                          </div>
+                          <div className="mt-4 space-y-3">
+                            {conversationMembers.map((member) => (
+                              <div key={member.name} className="flex items-center gap-3 rounded-2xl bg-[var(--panel-strong)] p-3">
+                                <div className={`flex h-10 w-10 items-center justify-center rounded-2xl text-xs font-semibold ${getAvatarClass(member.name)}`}>
+                                  {getInitials(member.name)}
+                                </div>
+                                <div className="min-w-0 flex-1">
+                                  <div className="truncate text-sm font-semibold text-[var(--text-primary)]">
+                                    {member.name}
+                                  </div>
+                                  <div className="text-xs text-[var(--text-secondary)]">{member.role}</div>
+                                </div>
+                                <span className={`h-2.5 w-2.5 rounded-full ${getPresenceTone(member.status)}`} />
+                              </div>
+                            ))}
+                          </div>
+
+                          <div className="mt-auto pt-6">
+                            <div className="grid grid-cols-3 gap-3">
+                              <button
+                                type="button"
+                                onClick={() => void startScreenShare()}
+                                className={`${actionButtonClass} h-14 w-full ${isScreenSharing ? 'border-[var(--accent)] text-[var(--accent)]' : ''}`}
+                              >
+                                <MonitorUp size={18} />
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => endCall(true)}
+                                className="flex h-14 w-full items-center justify-center rounded-2xl bg-rose-500 text-white shadow-[0_18px_35px_rgba(244,63,94,0.28)] transition hover:-translate-y-0.5"
+                              >
+                                <PhoneOff size={18} />
+                              </button>
+                              <button
+                                type="button"
+                                className={`${actionButtonClass} h-14 w-full`}
+                              >
+                                <Mic size={18} />
+                              </button>
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  )}
+                </div>
+              </>
+            ) : (
+              <div className="flex flex-1 items-center justify-center p-8 text-center">
+                <div>
+                  <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-3xl bg-[var(--accent-soft)] text-[var(--accent)]">
+                    <MessageSquareText size={28} />
+                  </div>
+                  <h2 className="text-2xl font-semibold">Select a conversation</h2>
+                  <p className="mt-2 text-sm text-[var(--text-secondary)]">
+                    Choose a channel or direct message to continue.
+                  </p>
+                </div>
+              </div>
+            )}
+          </main>
         </div>
+      </div>
+
+      {showMobileSidebar && (
+        <button
+          type="button"
+          aria-label="Close sidebar overlay"
+          onClick={() => setShowMobileSidebar(false)}
+          className="fixed inset-0 z-30 bg-slate-950/35 backdrop-blur-sm lg:hidden"
+        />
+      )}
+
+      {showNewChatModal && (
+        <ModalShell
+          title="Start a new conversation"
+          description="Reach a teammate instantly with a cleaner, faster office chat flow."
+          onClose={() => {
+            setShowNewChatModal(false);
+            setUserSearchQuery('');
+          }}
+        >
+          <div className="relative mb-4">
+            <Search
+              size={18}
+              className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-[var(--text-tertiary)]"
+            />
+            <input
+              value={userSearchQuery}
+              onChange={(event) => setUserSearchQuery(event.target.value)}
+              placeholder="Search teammates"
+              className="h-12 w-full rounded-2xl border border-[var(--border-soft)] bg-[var(--panel-muted)] pl-11 pr-4 text-sm text-[var(--text-primary)] outline-none placeholder:text-[var(--text-tertiary)] focus:border-[var(--accent)]"
+            />
+          </div>
+
+          <div className="max-h-[360px] space-y-3 overflow-y-auto pr-1">
+            {matchingUsers.map((candidate) => (
+              <button
+                key={candidate.id}
+                type="button"
+                onClick={() => handleStartDirectConversation(candidate.id)}
+                className="flex w-full items-center gap-3 rounded-[22px] border border-[var(--border-soft)] bg-[var(--panel-muted)] px-4 py-4 text-left transition hover:-translate-y-0.5 hover:border-[var(--border-strong)] hover:bg-[var(--panel-strong)]"
+              >
+                <div className={`flex h-11 w-11 items-center justify-center rounded-2xl text-sm font-semibold ${getAvatarClass(candidate.name)}`}>
+                  {getInitials(candidate.name)}
+                </div>
+                <div className="min-w-0 flex-1">
+                  <div className="truncate text-sm font-semibold text-[var(--text-primary)]">
+                    {candidate.name}
+                  </div>
+                  <div className="truncate text-xs text-[var(--text-secondary)]">
+                    {candidate.email}
+                  </div>
+                </div>
+                <ChevronRight size={18} className="text-[var(--text-tertiary)]" />
+              </button>
+            ))}
+          </div>
+        </ModalShell>
       )}
 
       {showNewGroupModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-4">
-          <div className="w-full max-w-xl rounded-[28px] border border-[#5e5348] bg-[#26211d] p-7 shadow-2xl">
-            <div className="mb-6 flex items-center justify-between">
-              <div className="text-[28px] font-medium text-white">Create a new channel</div>
+        <ModalShell
+          title="Create a new channel"
+          description="Set up a focused team space with the right people and a crisp structure."
+          onClose={() => {
+            setShowNewGroupModal(false);
+            resetGroupDraft();
+          }}
+        >
+          <div className="space-y-4">
+            <div>
+              <label className="mb-2 block text-sm font-medium text-[var(--text-primary)]">
+                Channel name
+              </label>
+              <input
+                value={groupName}
+                onChange={(event) => setGroupName(event.target.value)}
+                placeholder="design-crit"
+                className="h-12 w-full rounded-2xl border border-[var(--border-soft)] bg-[var(--panel-muted)] px-4 text-sm text-[var(--text-primary)] outline-none placeholder:text-[var(--text-tertiary)] focus:border-[var(--accent)]"
+              />
+            </div>
+
+            <div>
+              <label className="mb-2 block text-sm font-medium text-[var(--text-primary)]">
+                Invite teammates
+              </label>
+              <div className="relative mb-3">
+                <Search
+                  size={18}
+                  className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-[var(--text-tertiary)]"
+                />
+                <input
+                  value={userSearchQuery}
+                  onChange={(event) => setUserSearchQuery(event.target.value)}
+                  placeholder="Search users"
+                  className="h-12 w-full rounded-2xl border border-[var(--border-soft)] bg-[var(--panel-muted)] pl-11 pr-4 text-sm text-[var(--text-primary)] outline-none placeholder:text-[var(--text-tertiary)] focus:border-[var(--accent)]"
+                />
+              </div>
+
+              <div className="max-h-[260px] space-y-2 overflow-y-auto rounded-[24px] border border-[var(--border-soft)] bg-[var(--panel-muted)] p-2">
+                {matchingUsers.map((candidate) => {
+                  const checked = selectedGroupMemberIds.includes(candidate.id);
+                  return (
+                    <button
+                      key={candidate.id}
+                      type="button"
+                      onClick={() => toggleGroupMember(candidate.id)}
+                      className={`flex w-full items-center justify-between rounded-[18px] px-4 py-3 text-left transition ${
+                        checked
+                          ? 'border border-[var(--accent)] bg-[var(--accent-soft)]'
+                          : 'border border-transparent hover:bg-[var(--panel-strong)]'
+                      }`}
+                    >
+                      <div className="flex items-center gap-3">
+                        <div className={`flex h-10 w-10 items-center justify-center rounded-2xl text-xs font-semibold ${getAvatarClass(candidate.name)}`}>
+                          {getInitials(candidate.name)}
+                        </div>
+                        <div className="min-w-0">
+                          <div className="truncate text-sm font-semibold text-[var(--text-primary)]">
+                            {candidate.name}
+                          </div>
+                          <div className="truncate text-xs text-[var(--text-secondary)]">
+                            {candidate.email}
+                          </div>
+                        </div>
+                      </div>
+                      <div
+                        className={`flex h-7 w-7 items-center justify-center rounded-full text-xs font-bold ${
+                          checked
+                            ? 'bg-[var(--accent)] text-white'
+                            : 'border border-[var(--border-strong)] text-transparent'
+                        }`}
+                      >
+                        ✓
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            <div className="flex gap-3 pt-2">
               <button
+                type="button"
                 onClick={() => {
                   setShowNewGroupModal(false);
                   resetGroupDraft();
                 }}
-                className="rounded-full bg-[#342c25] p-2 text-[#c8c0b4]"
+                className="flex-1 rounded-2xl border border-[var(--border-soft)] bg-[var(--panel-muted)] px-4 py-3 text-sm font-semibold text-[var(--text-primary)] transition hover:bg-[var(--panel-strong)]"
               >
-                <X size={20} />
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={handleCreateGroupDraft}
+                disabled={!groupName.trim() || selectedGroupMemberIds.length === 0}
+                className="flex-1 rounded-2xl bg-[linear-gradient(135deg,var(--accent),var(--accent-strong))] px-4 py-3 text-sm font-semibold text-white shadow-[0_18px_35px_rgba(59,130,246,0.28)] transition hover:-translate-y-0.5 disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                Create channel
               </button>
             </div>
-
-            <div className="space-y-5">
-              <div>
-                <label className="mb-2 block text-[16px] text-[#c8c0b4]">Channel name</label>
-                <input
-                  value={groupName}
-                  onChange={(event) => setGroupName(event.target.value)}
-                  placeholder="design-crit"
-                  className="h-14 w-full rounded-[18px] border border-[#4f463d] bg-[#302a25] px-4 text-[17px] text-white outline-none placeholder:text-[#948a7e]"
-                />
-              </div>
-
-              <div>
-                <label className="mb-2 block text-[16px] text-[#c8c0b4]">Invite teammates</label>
-                <div className="relative mb-3">
-                  <Search className="absolute left-4 top-1/2 -translate-y-1/2 text-[#948a7e]" size={20} />
-                  <input
-                    value={userSearchQuery}
-                    onChange={(event) => setUserSearchQuery(event.target.value)}
-                    placeholder="Search users"
-                    className="h-14 w-full rounded-[18px] border border-[#4f463d] bg-[#302a25] pl-12 pr-4 text-[17px] text-white outline-none placeholder:text-[#948a7e]"
-                  />
-                </div>
-                <div className="max-h-55 space-y-2 overflow-y-auto rounded-[18px] border border-[#4f463d] bg-[#302a25] p-2">
-                  {matchingUsers.map((candidate) => {
-                    const checked = selectedGroupMemberIds.includes(candidate.id);
-                    return (
-                      <button
-                        key={candidate.id}
-                        type="button"
-                        onClick={() => toggleGroupMember(candidate.id)}
-                        className={`flex w-full items-center justify-between rounded-[14px] px-4 py-3 text-left ${
-                          checked ? 'bg-[#4a2b0f]' : 'hover:bg-[#3a332d]'
-                        }`}
-                      >
-                        <div className="flex items-center gap-4">
-                          <div className={`flex h-10 w-10 items-center justify-center rounded-full text-[15px] font-medium ${getAvatarTone(getInitials(candidate.name))}`}>
-                            {getInitials(candidate.name)}
-                          </div>
-                          <div>
-                            <div className="text-[17px] text-white">{candidate.name}</div>
-                            <div className="text-[14px] text-[#aca395]">{candidate.email}</div>
-                          </div>
-                        </div>
-                        <div className={`flex h-7 w-7 items-center justify-center rounded-md ${checked ? 'bg-[#ff7f07] text-white' : 'border border-[#60564b] text-transparent'}`}>
-                          <X size={14} className={checked ? 'rotate-45' : ''} />
-                        </div>
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-
-              <div className="flex gap-3 pt-2">
-                <button
-                  onClick={() => {
-                    setShowNewGroupModal(false);
-                    resetGroupDraft();
-                  }}
-                  className="flex-1 rounded-2xl border border-[#5e5348] bg-[#302a25] px-4 py-3 text-[17px] text-[#dbd2c5]"
-                >
-                  Cancel
-                </button>
-                <button
-                  onClick={handleCreateGroup}
-                  disabled={!groupName.trim() || selectedGroupMemberIds.length === 0}
-                  className="flex-1 rounded-2xl bg-[#ff7f07] px-4 py-3 text-[17px] font-medium text-white disabled:cursor-not-allowed disabled:opacity-50"
-                >
-                  Create channel
-                </button>
-              </div>
-            </div>
           </div>
-        </div>
+        </ModalShell>
       )}
+    </div>
+  );
+}
+
+interface ConversationSectionProps {
+  title: string;
+  icon: ReactNode;
+  conversations: Conversation[];
+  selectedConversation: string;
+  onSelectConversation: (id: string) => void;
+}
+
+function ConversationSection({
+  title,
+  icon,
+  conversations,
+  selectedConversation,
+  onSelectConversation,
+}: ConversationSectionProps) {
+  return (
+    <section className="mb-6">
+      <div className="mb-3 flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.24em] text-[var(--text-tertiary)]">
+        {icon}
+        {title}
+      </div>
+
+      <div className="space-y-2">
+        {conversations.map((conversation) => {
+          const selected = selectedConversation === conversation.id;
+          return (
+            <button
+              key={conversation.id}
+              type="button"
+              onClick={() => onSelectConversation(conversation.id)}
+              className={`group flex w-full items-center gap-3 rounded-[22px] border px-3 py-3 text-left transition duration-200 ${
+                selected
+                  ? 'border-[var(--accent)] bg-[linear-gradient(135deg,var(--accent-soft),transparent)] shadow-[0_16px_35px_rgba(59,130,246,0.12)]'
+                  : 'border-transparent hover:border-[var(--border-soft)] hover:bg-[var(--panel-muted)]'
+              }`}
+            >
+              <div
+                className={`relative flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl text-sm font-semibold ${
+                  conversation.type === 'group'
+                    ? 'bg-[linear-gradient(135deg,var(--accent),#8b5cf6)] text-white'
+                    : getAvatarClass(conversation.name)
+                }`}
+              >
+                {conversation.type === 'group' ? <Hash size={18} /> : conversation.avatar}
+                {conversation.type === 'direct' && conversation.online && (
+                  <span className="absolute -bottom-0.5 -right-0.5 h-3 w-3 rounded-full border-2 border-[var(--panel-strong)] bg-emerald-500" />
+                )}
+              </div>
+
+              <div className="min-w-0 flex-1">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="truncate text-sm font-semibold text-[var(--text-primary)]">
+                    {conversation.type === 'group' ? `#${conversation.name}` : conversation.name}
+                  </span>
+                  <span className="text-[11px] text-[var(--text-tertiary)]">{conversation.timestamp}</span>
+                </div>
+                <div className="mt-1 flex items-center justify-between gap-2">
+                  <p className="truncate text-xs text-[var(--text-secondary)]">
+                    {conversation.lastMessage}
+                  </p>
+                  {conversation.unread > 0 && (
+                    <span className="rounded-full bg-[var(--accent)] px-2 py-0.5 text-[11px] font-semibold text-white">
+                      {conversation.unread}
+                    </span>
+                  )}
+                </div>
+              </div>
+            </button>
+          );
+        })}
+      </div>
+    </section>
+  );
+}
+
+function MetricCard({ label, value }: { label: string; value: string }) {
+  return (
+    <div className="rounded-[18px] border border-[var(--border-soft)] bg-[var(--panel-muted)] p-3">
+      <div className="text-xs uppercase tracking-[0.22em] text-[var(--text-tertiary)]">
+        {label}
+      </div>
+      <div className="mt-2 text-lg font-semibold text-[var(--text-primary)]">{value}</div>
+    </div>
+  );
+}
+
+interface ModalShellProps {
+  title: string;
+  description: string;
+  onClose: () => void;
+  children: ReactNode;
+}
+
+function ModalShell({ title, description, onClose, children }: ModalShellProps) {
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/45 p-4 backdrop-blur-sm">
+      <div className="glass-panel w-full max-w-xl rounded-[32px] p-6 shadow-[0_32px_80px_rgba(15,23,42,0.28)] sm:p-7">
+        <div className="mb-5 flex items-start justify-between gap-4">
+          <div>
+            <h2 className="text-2xl font-semibold tracking-tight text-[var(--text-primary)]">
+              {title}
+            </h2>
+            <p className="mt-2 text-sm text-[var(--text-secondary)]">{description}</p>
+          </div>
+          <button type="button" onClick={onClose} className={actionButtonClass}>
+            <X size={18} />
+          </button>
+        </div>
+        {children}
+      </div>
     </div>
   );
 }

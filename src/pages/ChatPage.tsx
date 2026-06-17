@@ -6,6 +6,7 @@ import type { AuthUser, Conversation, Message } from '../types/chat';
 
 interface ChatPageProps {
   darkMode: boolean;
+  onToggleDarkMode: () => void;
   user: AuthUser;
 }
 
@@ -150,8 +151,7 @@ const mergeUsers = (remoteUsers: AuthUser[], currentUser: AuthUser) => {
   return Array.from(merged.values());
 };
 
-export default function ChatPage({ darkMode: _darkMode, user }: ChatPageProps) {
-  void _darkMode;
+export default function ChatPage({ darkMode, onToggleDarkMode, user }: ChatPageProps) {
   const [users, setUsers] = useState<AuthUser[]>(() => mergeUsers([], user));
   const [groupConversations, setGroupConversations] = useState<Conversation[]>(DEMO_GROUPS);
   const [selectedConversation, setSelectedConversation] = useState('group:design-review');
@@ -352,11 +352,13 @@ export default function ChatPage({ darkMode: _darkMode, user }: ChatPageProps) {
 
   return (
     <ChatLayout
+      darkMode={darkMode}
       conversations={conversations}
       messages={messages}
       selectedConversation={selectedConversation}
       onSelectConversation={setSelectedConversation}
       onSendMessage={handleSendMessage}
+      onToggleDarkMode={onToggleDarkMode}
       users={users}
       onStartDirectChat={handleStartDirectChat}
       onCreateGroup={handleCreateGroup}

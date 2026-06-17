@@ -96,7 +96,7 @@ function AuthField({
           onChange={(event) => onChange(event.target.value)}
           placeholder={placeholder}
           aria-invalid={hasError}
-          className="h-13 w-full rounded-2xl bg-transparent pl-12 pr-12 text-[15px] text-zinc-900 outline-none placeholder:text-zinc-500 dark:text-white dark:placeholder:text-zinc-400"
+          className="h-11 w-full leading-5 rounded-2xl bg-transparent pl-12 pr-12 text-[15px] text-zinc-900 outline-none placeholder:text-zinc-500 dark:text-white dark:placeholder:text-zinc-400"
         />
         {revealable && onToggleReveal ? (
           <button
@@ -285,16 +285,16 @@ export default function AuthExperience({
           initial={{ opacity: 0, y: 16 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.3 }}
-          className="mx-auto flex w-full max-w-130 flex-1 flex-col items-center justify-center pt-8"
+          className="mx-auto flex w-full flex-1 flex-col items-center justify-center pt-8"
         >
-          <h1 className="text-center text-[2.25rem] font-semibold leading-[1.05] tracking-[-0.05em] sm:text-[3.35rem]">
+          <h1 className="text-center text-[2.25rem] font-bold leading-[1.05] tracking-[-0.05em] sm:text-[2.9rem]">
             {heading}
           </h1>
-          <p className={`mt-3 text-center text-[0.98rem] ${darkMode ? 'text-zinc-400' : 'text-zinc-600'}`}>
+          <p className={`mt-6 text-center text-[0.98rem] sm:text-[1rem] ${darkMode ? 'text-zinc-400' : 'text-zinc-600'}`}>
             {subheading}
           </p>
 
-          <form onSubmit={handleSubmit} className="mt-8 w-full">
+          <form onSubmit={handleSubmit} className="mt-8 w-full max-w-100">
             <div className="space-y-3">
               <AnimatePresence initial={false}>
                 {mode === 'signup' ? (
@@ -403,21 +403,21 @@ export default function AuthExperience({
             </button>
           </form>
 
-          <div className="mt-6 flex w-full items-center gap-4">
-            <div className="h-px flex-1 bg-zinc-200 dark:bg-zinc-800" />
-            <span className="text-[0.85rem] uppercase tracking-normal text-zinc-700 dark:text-zinc-300">
+          <div className="mt-6 flex w-full items-center gap-4 max-w-100">
+            <div className="h-px flex-1 bg-[#dbd5d5] dark:bg-zinc-800" />
+            <span className="text-[0.85rem] uppercase tracking-normal text-black font-semibold dark:text-zinc-300">
               OR SIGN IN WITH
             </span>
-            <div className="h-px flex-1 bg-zinc-200 dark:bg-zinc-800" />
+            <div className="h-px flex-1 bg-[#dbd5d5] dark:bg-zinc-800" />
           </div>
 
-          <div className="mt-6 grid w-full grid-cols-1 gap-3 sm:grid-cols-2">
+          <div className="mt-6 grid w-full grid-cols-1 gap-3 sm:grid-cols-2 max-w-100">
             {socialOptions.map((option) => (
               <button
                 key={option.id}
                 type="button"
                 onClick={() => handleSocialClick(option.label)}
-                className="flex h-13 items-center justify-center gap-3 rounded-2xl border-2 border-zinc-300 text-[15px] font-semibold text-zinc-900 transition hover:border-zinc-400 dark:border-zinc-700 dark:text-white dark:hover:border-zinc-600"
+                className="flex h-13 items-center justify-center gap-3 rounded-2xl border-2 border-zinc-300 text-[15px] font-semibold text-black transition hover:border-zinc-400 dark:border-zinc-700 dark:text-white dark:hover:border-zinc-600"
               >
                 {option.icon}
                 <span>{option.label}</span>
@@ -438,15 +438,15 @@ export default function AuthExperience({
             ) : null}
           </AnimatePresence>
 
-          <p className="mt-7 text-center text-[0.95rem]">
+          <p className="mt-7 text-center text-[1.12rem] font-semibold">
             Having trouble?{' '}
-            <button type="button" className="font-medium text-[#0f62a8]">
+            <button type="button" className="font-semibold text-[#0f62a8]">
               Try entering a workspace URL
             </button>
           </p>
         </motion.div>
 
-        <div className="mt-6 flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-[13px] text-zinc-500 dark:text-zinc-400">
+        <div className="mt-6 flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-[16px] text-[#5c5b5b] dark:text-zinc-400">
           <button type="button">Privacy &amp; Terms</button>
           <button type="button">Contact Us</button>
           <button type="button" className="inline-flex items-center gap-2">
