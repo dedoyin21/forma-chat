@@ -4,38 +4,38 @@
 :root {
   color-scheme: light;
   font-family: 'Plus Jakarta Sans', 'Segoe UI', sans-serif;
-  --app-bg: #f3f7fc;
-  --panel: rgba(255, 255, 255, 0.72);
-  --panel-strong: rgba(255, 255, 255, 0.92);
-  --panel-muted: rgba(247, 250, 255, 0.82);
-  --message-other: rgba(255, 255, 255, 0.82);
-  --text-primary: #10213a;
-  --text-secondary: #56708f;
-  --text-tertiary: #8ea0b8;
-  --border-soft: rgba(148, 163, 184, 0.22);
-  --border-strong: rgba(99, 125, 160, 0.34);
-  --accent: #3b82f6;
-  --accent-strong: #2563eb;
-  --accent-soft: rgba(59, 130, 246, 0.16);
-  --accent-soft-2: rgba(20, 184, 166, 0.14);
+  --app-bg: #f6f1ea;
+  --panel: rgba(255, 250, 244, 0.72);
+  --panel-strong: rgba(255, 252, 248, 0.92);
+  --panel-muted: rgba(255, 247, 237, 0.82);
+  --message-other: rgba(255, 252, 248, 0.82);
+  --text-primary: #2d2218;
+  --text-secondary: #70574a;
+  --text-tertiary: #a08879;
+  --border-soft: rgba(164, 124, 91, 0.18);
+  --border-strong: rgba(164, 124, 91, 0.32);
+  --accent: #fb8e0b;
+  --accent-strong: #f27106;
+  --accent-soft: rgba(251, 142, 11, 0.16);
+  --accent-soft-2: rgba(245, 138, 7, 0.12);
 }
 
 .dark {
   color-scheme: dark;
-  --app-bg: #09111f;
-  --panel: rgba(15, 23, 42, 0.74);
-  --panel-strong: rgba(15, 23, 42, 0.92);
-  --panel-muted: rgba(30, 41, 59, 0.7);
-  --message-other: rgba(15, 23, 42, 0.8);
-  --text-primary: #f8fbff;
-  --text-secondary: #9eb0cb;
-  --text-tertiary: #6f86a7;
-  --border-soft: rgba(148, 163, 184, 0.16);
-  --border-strong: rgba(148, 163, 184, 0.28);
-  --accent: #60a5fa;
-  --accent-strong: #3b82f6;
-  --accent-soft: rgba(96, 165, 250, 0.16);
-  --accent-soft-2: rgba(14, 165, 233, 0.12);
+  --app-bg: #18120d;
+  --panel: rgba(35, 25, 18, 0.78);
+  --panel-strong: rgba(31, 22, 15, 0.92);
+  --panel-muted: rgba(54, 39, 28, 0.72);
+  --message-other: rgba(39, 28, 20, 0.82);
+  --text-primary: #fff8f2;
+  --text-secondary: #d3bba9;
+  --text-tertiary: #a98e7a;
+  --border-soft: rgba(251, 142, 11, 0.14);
+  --border-strong: rgba(251, 142, 11, 0.26);
+  --accent: #fb8e0b;
+  --accent-strong: #ffab2d;
+  --accent-soft: rgba(251, 142, 11, 0.16);
+  --accent-soft-2: rgba(255, 171, 45, 0.1);
 }
 
 html {
@@ -49,8 +49,8 @@ body {
   min-height: 100vh;
   min-height: -webkit-fill-available;
   background:
-    radial-gradient(circle at top left, rgba(59, 130, 246, 0.12), transparent 34%),
-    radial-gradient(circle at bottom right, rgba(20, 184, 166, 0.1), transparent 28%),
+    radial-gradient(circle at top left, rgba(251, 142, 11, 0.16), transparent 34%),
+    radial-gradient(circle at bottom right, rgba(245, 138, 7, 0.1), transparent 28%),
     var(--app-bg);
   color: var(--text-primary);
   overflow-x: hidden;
